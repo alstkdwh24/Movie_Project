@@ -16,6 +16,12 @@ import com.example.movie.SecuritySet.MovieConfig;
 import com.example.movie.communityEventService.EventService;
 import com.example.movie.controller.EventController;
 import com.example.movie.controller.LoginController;
+import com.example.movie.controller.ChatController;
+import com.example.movie.RestController.Question_RestController;
+import com.example.movie.ChatService.ChatService;
+import com.example.movie.commandVO.ChatVO;
+import com.example.movie.commandVO.Q_CommentVO;
+import com.example.movie.util.Criteria;
 import com.example.movie.SecuritySet.MyUserDetail;
 import com.example.movie.commandVO.LoginVO;
 import org.springframework.mock.web.MockHttpSession;
@@ -57,7 +63,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {
         Movie_Resist_RestController.class, Delicious_resist_RestController.class, Event_Resist_RestController.class,
         Movie_gifticon_RestController.class, Movie_ticket_resist_RestController.class,
-        EventController.class, ApiRestController.class, Event_Board_RestController.class, LoginController.class})
+        EventController.class, ApiRestController.class, Event_Board_RestController.class, LoginController.class,
+        ChatController.class, Question_RestController.class})
 @Import(MovieConfig.class)
 @TestPropertySource(properties = "project.upload.path=build/test-upload")
 class SecurityAccessRulesTest {
@@ -71,6 +78,8 @@ class SecurityAccessRulesTest {
     EventService eventService;
     @MockBean(name = "loginService")
     LoginService loginService;
+    @MockBean(name = "chatService")
+    ChatService chatService;
     @MockBean
     UserDetailsService userDetailsService;
     @MockBean
@@ -421,6 +430,117 @@ class SecurityAccessRulesTest {
             "/images/events/20261201/b..jpg", "/images/gift-cards/..x/a.png", "/images/movie-tickets/20261201/a..png"})
     void imageServe_dotDotInSegment_400(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isBadRequest());
+    }
+
+    // (i) 문의: 1:1 비공개. 상세·댓글·조회수는 작성자 본인 또는 관리자만, 목록은 본인 것만(관리자는 전체)
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryDetail_othersInquiry_403() throws Exception {
+        when(chatService.Question_detail(1)).thenReturn(inquiryBy("bob"));
+
+        mvc.perform(get("/inquiries/1").sessionAttr("user", memberDetails("alice"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryDetail_missing_404() throws Exception {
+        mvc.perform(get("/inquiries/9").sessionAttr("user", memberDetails("alice"))).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/inquiries/1/comments", "/api/inquiries/1/views"})
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryApi_othersInquiry_403(String path) throws Exception {
+        when(chatService.findQuestionOwner(1)).thenReturn("bob");
+
+        mvc.perform(get(path)).andExpect(status().is(path.endsWith("views") ? 405 : 403));
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"hi\"}"))
+                .andExpect(status().isForbidden());
+        verify(chatService, never()).question_comment(anyInt());
+        verify(chatService, never()).Question_comment_resist(any());
+        verify(chatService, never()).Q_count(anyInt());
+    }
+
+    @Test
+    void inquiryApi_anonymous_401() throws Exception {
+        mvc.perform(get("/api/inquiries/1/comments")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/inquiries/1/views")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(chatService);
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryApi_missing_404() throws Exception {
+        mvc.perform(get("/api/inquiries/9/comments")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryComments_owner_ok() throws Exception {
+        when(chatService.findQuestionOwner(1)).thenReturn("alice");
+
+        mvc.perform(get("/api/inquiries/1/comments")).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void inquiryComments_admin_canReadAndAnswerOthers() throws Exception {
+        when(chatService.findQuestionOwner(1)).thenReturn("alice");
+        when(chatService.Question_comment_resist(any())).thenReturn(1);
+
+        mvc.perform(get("/api/inquiries/1/comments")).andExpect(status().isOk());
+        mvc.perform(post("/api/inquiries/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"답변\",\"username\":\"alice\"}"))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<Q_CommentVO> saved = ArgumentCaptor.forClass(Q_CommentVO.class);
+        verify(chatService).Question_comment_resist(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("boss");
+        assertThat(saved.getValue().getNickname()).isNull();
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryList_memberSeesOwnOnly() throws Exception {
+        mvc.perform(get("/inquiries").sessionAttr("user", memberDetails("alice")));
+
+        verify(chatService).Question_show(any(Criteria.class), eq("alice"), eq(false));
+        verify(chatService).Question_total(any(Criteria.class), eq("alice"), eq(false));
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void inquiryList_adminSeesAll() throws Exception {
+        mvc.perform(get("/inquiries").sessionAttr("user", memberDetails("boss")));
+
+        verify(chatService).Question_show(any(Criteria.class), eq("boss"), eq(true));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void inquiryCreate_authorIsLoginUser() throws Exception {
+        when(chatService.Question_writer(any())).thenReturn(1);
+
+        mvc.perform(post("/inquiries").param("username", "mallory").param("Q_title", "t"))
+                .andExpect(redirectedUrl("/inquiries"));
+
+        ArgumentCaptor<ChatVO> saved = ArgumentCaptor.forClass(ChatVO.class);
+        verify(chatService).Question_writer(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("alice");
+    }
+
+    private static ChatVO inquiryBy(String username) {
+        ChatVO vo = new ChatVO();
+        vo.setUsername(username);
+        vo.setQ_number(1);
+        return vo;
+    }
+
+    private static UserDetails memberDetails(String username) {
+        LoginVO vo = new LoginVO();
+        vo.setUsername(username);
+        vo.setRoles("ROLE_1");
+        return new MyUserDetail(vo);
     }
 
     private void givenMember(String username, String rawPassword) {

@@ -4,21 +4,30 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper  namespace="com.example.movie.ChatService.ChatMapper">
     <insert id="Question_writer"  parameterType="com.example.movie.commandVO.ChatVO">
-INSERT INTO question (Q_title, Q_content, Q_count, Q_write_time, username, nickname) values(
-                                                 #{Q_title},#{Q_content},#{Q_count},now(),#{username}, #{nickname}
-                                                )
+        <!-- username 은 컨트롤러가 로그인 사용자로 채운다. 닉네임도 회원 정보에서 -->
+        INSERT INTO question (Q_title, Q_content, Q_count, Q_write_time, username, nickname) values(
+            #{Q_title}, #{Q_content}, #{Q_count}, now(), #{username}, (select nickname from members where username = #{username})
+        )
     </insert>
 
+    <!-- 문의는 1:1 비공개: 본인 문의만, 관리자(admin=true)는 전체 -->
     <select id="Question_show" resultType="com.example.movie.commandVO.ChatVO">
     select Q.*, a.nickname
     from question AS Q
              JOIN members AS a ON Q.username = a.username
-    order by Q_number desc limit #{First}, #{amount}
+    where (#{admin} or Q.username = #{username})
+    order by Q_number desc limit #{cri.First}, #{cri.amount}
 </select>
     <select id="Question_total" resultType="int">
         select count(*) AS Question_total
         from question AS Q
                  JOIN members AS a ON Q.username = a.username
+        where (#{admin} or Q.username = #{username})
+    </select>
+
+    <!-- 문의 상세·댓글·조회수 권한 확인용: 작성자 아이디만 -->
+    <select id="findQuestionOwner" parameterType="int" resultType="string">
+        select username from question where Q_number = #{qNumber}
     </select>
 
 

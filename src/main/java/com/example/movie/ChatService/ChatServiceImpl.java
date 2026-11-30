@@ -22,13 +22,18 @@ public class ChatServiceImpl implements ChatService{
     }
 
     @Override
-    public ArrayList<ChatVO> Question_show(Criteria cri) {
-        return chatMapper.Question_show(cri);
+    public ArrayList<ChatVO> Question_show(Criteria cri, String username, boolean admin) {
+        return chatMapper.Question_show(cri, username, admin);
     }
 
     @Override
-    public int Question_total(Criteria cri) {
-        return chatMapper.Question_total(cri);
+    public int Question_total(Criteria cri, String username, boolean admin) {
+        return chatMapper.Question_total(cri, username, admin);
+    }
+
+    @Override
+    public String findQuestionOwner(int qNumber) {
+        return chatMapper.findQuestionOwner(qNumber);
     }
 
     @Override
