@@ -5,9 +5,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     $.ajax({
         type: "get",
         contentType: "application/json",
-        data: {free_number: someFreeNumber}, // someFreeNumber는 실제 free_number 값
-
-        url: "/get_comment",
+        url: `/api/free-posts/${encodeURIComponent(someFreeNumber)}/comments`,
         success: function (data) {
             create_comment(data);
         },
@@ -25,18 +23,16 @@ document.addEventListener('DOMContentLoaded', (event) => {
     //     document.free_detail_two.method = "get"
     // }
     // }else{
-    //     location.href="/movie/community/freeboard";
+    //     location.href="/community/free-posts";
     // }
     const free_number = document.getElementById("freenumber");
     const talk_button_cancel = document.getElementById("talk_button_cancel_two");
     talk_button_cancel.onclick = function () {
         $.ajax({
-            type: "get",
-
-
-            url: `talk_button_cancel/${free_number}`,
+            type: "DELETE",
+            url: `/api/free-posts/${encodeURIComponent(free_number.value)}/comments`,
             success: function () {
-            location.href = "movie/community/freeboard";
+            location.href = "/community/free-posts";
             },
             error: function (jqXHR, textStatus, errorThrown) {
                 alert("AJAX 요청 실패: " + textStatus);
@@ -50,7 +46,7 @@ let gallery_blank_mini2 = document.querySelectorAll(".mini_title_good");
 //     gallery_blank_mini24.onclick = function () {
 //         let vo_free_number = document.getElementById("writer_number2").textContent;
 //
-//         document.freeboard.action = `/movie/community/free_detail?free_number=${vo_free_number}`;
+//         document.freeboard.action = `/community/free-posts/${vo_free_number}`;
 //         document.freeboard.method = "POST"; // 메서드를 POST로 설정
 //         document.freeboard.submit(); // 폼 제출
 //     }
@@ -121,7 +117,7 @@ talk_button_free.onclick = function (event) {
 
     $.ajax({
         type: "POST",
-        url: "/free_board_comments",
+        url: `/api/free-posts/${encodeURIComponent(his)}/comments`,
         contentType: "application/json",
         data: JSON.stringify({
             comment: textarea.value, // textarea의 값을 가져옵니다.
@@ -133,7 +129,7 @@ talk_button_free.onclick = function (event) {
         // data:JSON.stringify(data),
         success: function (response) {
             alert("성공하였습니다");
-            let url = `/movie/community/free_detail?free_number=${encodeURIComponent(his)}`;
+            let url = `/community/free-posts/${encodeURIComponent(his)}`;
             location.href = url; // 페이지 이동
         },
         error: function (response) {

@@ -15,7 +15,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpServletRequest;
@@ -23,14 +23,14 @@ import javax.servlet.http.HttpSession;
 import java.util.ArrayList;
 
 @Controller
-@RequestMapping("/movie/chats")
+@RequestMapping("/inquiries")
 public class ChatController {
     @Autowired
     @Qualifier("chatService")
     public ChatService chatService;
 
 
-    @GetMapping("/Question")
+    @GetMapping
     public String Chat(HttpServletRequest request, Model model, Criteria cri, HttpSession session, HttpSession session2) {
 
         ArrayList<ChatVO> List = chatService.Question_show(cri);
@@ -52,7 +52,7 @@ public class ChatController {
     }
 
 
-    @GetMapping("/Question_writer")
+    @GetMapping("/new")
 //    @PreAuthorize("hasAnyRole('ROLE_1')")
     public String writer(HttpSession session, Model model,HttpSession session2) {
         String roles= (String) session2.getAttribute("roles");
@@ -63,8 +63,8 @@ public class ChatController {
         return "movie/chats/Question_writer";
     }
 
-    @GetMapping("/Question_detail")
-    public String Question_detail(@RequestParam("Q_number") Integer Q_number, Model model, HttpSession session, HttpSession session2) {
+    @GetMapping("/{qNumber}")
+    public String Question_detail(@PathVariable("qNumber") Integer Q_number, Model model, HttpSession session, HttpSession session2) {
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
         String roles= (String) session2.getAttribute("roles");
         model.addAttribute("roles",roles);
@@ -79,7 +79,7 @@ public class ChatController {
         }
     }
 
-    @PostMapping("/Question_writer")
+    @PostMapping
     public String Q_writer(ChatVO vo, RedirectAttributes ra) {
         int result = chatService.Question_writer(vo);
         if (result == 1) {
@@ -88,7 +88,7 @@ public class ChatController {
         } else {
             ra.addFlashAttribute("msg", "음, 이건 아니에요.");
         }
-        return "redirect:/movie/chats/Question";
+        return "redirect:/inquiries";
     }
 
 

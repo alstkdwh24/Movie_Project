@@ -15,13 +15,11 @@ document.addEventListener("DOMContentLoaded", function() {
          // AJAX 요청
          $.ajax({
             type: "POST",
-            url: "/movie/community/get_count",
-            data: JSON.stringify({ free_number: freeNumber }),
-            contentType: "application/json",
+            url: `/api/free-posts/${encodeURIComponent(freeNumber)}/views`,
             success: function(response) {
                // alert("성공하였습니다.");
                // AJAX 요청 성공 후 URL 이동
-               location.href = `/movie/community/free_detail?free_number=${freeNumber}`; // 페이지 이동
+               location.href = `/community/free-posts/${encodeURIComponent(freeNumber)}`; // 페이지 이동
             },
             error: function(xhr, status, error) {
                alert("오류가 발생하였습니다.");

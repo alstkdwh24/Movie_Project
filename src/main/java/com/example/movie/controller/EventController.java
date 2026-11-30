@@ -22,7 +22,7 @@ import javax.servlet.http.HttpSession;
 import java.util.ArrayList;
 
 @Controller
-@RequestMapping("/movie/community")
+
 @CrossOrigin(origins = "allowedOriginPatterns") // 허용할 출처를 지정
 public class EventController {
     @Autowired
@@ -35,7 +35,7 @@ public class EventController {
 
     //자유게시판 CEUD
 
-    @GetMapping("/freeboard")
+    @GetMapping("/community/free-posts")
     public String FREEBOARD(HttpServletRequest request, Model model, Criteria cri /*@RequestParam("free_number") Integer free_number*/, HttpSession session, HttpSession session2) {
         ArrayList<EventVO> List = eventService.gallery_free_show(cri);
         int total = eventService.gallery_free_total(cri);
@@ -54,18 +54,8 @@ public class EventController {
         return "movie/community/freeboard";
     }
 
-    @GetMapping("/free_board_writer_update")
-    public String free_update(HttpSession session, Model model, HttpSession session2) {
 
-        UserDetails userDetails = (UserDetails) session.getAttribute("user");
-        model.addAttribute("userSession", userDetails);
-
-        String roles= (String) session2.getAttribute("roles");
-        model.addAttribute("roles",roles);
-        return "movie/community/free_board_writer_update";
-    }
-
-    @GetMapping("/free_board_writer")
+    @GetMapping("/community/free-posts/new")
 //       @PreAuthorize("hasRole('ROLE_1')")
     public String freeBoardWriter(Model model, HttpSession session, HttpSession session2) {
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
@@ -75,8 +65,8 @@ public class EventController {
         return "movie/community/free_board_writer"; // 해당 뷰 반환
     }
 
-    @GetMapping("/free_detail")
-    public String free_detail(@RequestParam("free_number") Integer free_number, Model model, HttpSession session, HttpSession session2) {
+    @GetMapping("/community/free-posts/{freeNumber}")
+    public String free_detail(@PathVariable("freeNumber") Integer free_number, Model model, HttpSession session, HttpSession session2) {
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
         String roles= (String) session2.getAttribute("roles");
         model.addAttribute("roles",roles);
@@ -100,7 +90,7 @@ public class EventController {
         }
     }
 
-    @PostMapping("/Gallery_free_board")
+    @PostMapping("/community/free-posts")
     public String Gallery_free_board(EventVO vo, RedirectAttributes ra) {
         int result = eventService.gallery_free_board(vo);
         if (result == 1) {
@@ -109,16 +99,16 @@ public class EventController {
         } else {
             ra.addFlashAttribute("msg", "음, 이건 아니에요.");
         }
-        return "redirect:/movie/community/freeboard";
+        return "redirect:/community/free-posts";
 
     }
 //    자유게시판 댓글 지우기
     //    자유게시판 글 지우기
 
-    @GetMapping("/talk_button_cancel/{free_number}")
+    @DeleteMapping("/api/free-posts/{freeNumber}/comments")
     @ResponseBody
     @CrossOrigin(origins = "allowedOriginPatterns")
-    public ResponseEntity<EventVO> talk_button_cancel_two(@PathVariable("free_number") Integer free_number, Model model, RedirectAttributes ra) {
+    public ResponseEntity<EventVO> talk_button_cancel_two(@PathVariable("freeNumber") Integer free_number, Model model, RedirectAttributes ra) {
         try {
             EventVO vo=eventService.free_comment(free_number);
 
@@ -145,7 +135,7 @@ public class EventController {
 //    }
 
 
-    @GetMapping("/event")
+    @GetMapping("/events")
     public String Event2(HttpSession session, Model model) {
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
         model.addAttribute("userSession", userDetails);
@@ -155,7 +145,7 @@ public class EventController {
         return "movie/community/event";
     }
 
-    @GetMapping("/gboard")
+    @GetMapping("/community/notices")
     public String gboard(HttpServletRequest request, Model model, Criteria cri, HttpSession session) {
 //        String sessionUsername=(String) session.getAttribute("username");
         ArrayList<EventVO> List = eventService.gallery_g_show(cri);
@@ -175,10 +165,9 @@ public class EventController {
     }
 
 
-    @PostMapping("/get_count")
+    @PostMapping("/api/free-posts/{freeNumber}/views")
     @ResponseBody
-    public ResponseEntity<Integer> getCount(@RequestBody Map<String, Integer> request) {
-        Integer freeNumber = request.get("free_number");
+    public ResponseEntity<Integer> getCount(@PathVariable("freeNumber") Integer freeNumber) {
         // 카운트 로직을 여기에 추가
 
         int count = eventService.findEventFree_Number(freeNumber);
@@ -187,7 +176,7 @@ public class EventController {
     }
 
 
-    @GetMapping("/g_board_writer")
+    @GetMapping("/community/notices/new")
 //    @PreAuthorize("hasRole('ROLE_1')")
     public String g_board(HttpSession session, Model model) {
 
@@ -201,21 +190,14 @@ public class EventController {
     }
 
 
-    @GetMapping("/g_board_writer_update")
-    public String g_update(HttpSession session, Model model) {
-
-        UserDetails userDetails = (UserDetails) session.getAttribute("user");
-        model.addAttribute("userSession", userDetails);
-        return "movie/community/g_board_writer_update";
-    }
 
 
 
 
 
 
-    @GetMapping("/g_detail")
-    public String g_detail(@RequestParam("g_number") Integer g_number, Model model, HttpSession session) {
+    @GetMapping("/community/notices/{gNumber}")
+    public String g_detail(@PathVariable("gNumber") Integer g_number, Model model, HttpSession session) {
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
         model.addAttribute("userSession", userDetails);
 
@@ -228,8 +210,8 @@ public class EventController {
     }
 
 
-    @GetMapping("/free_detail_updates")
-    public String free_detail_update_int(@RequestParam("free_number") Integer free_number, Model
+    @GetMapping("/community/free-posts/{freeNumber}/edit")
+    public String free_detail_update_int(@PathVariable("freeNumber") Integer free_number, Model
             model, RedirectAttributes ra, HttpSession session) {
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
         model.addAttribute("userSession", userDetails);
@@ -239,8 +221,8 @@ public class EventController {
         return "movie/community/free_board_writer_update";
     }
 
-    @GetMapping("/g_update")
-    public String g_update(@RequestParam("g_number") Integer g_number, Model model, HttpSession session) {
+    @GetMapping("/community/notices/{gNumber}/edit")
+    public String g_update(@PathVariable("gNumber") Integer g_number, Model model, HttpSession session) {
 
         EventVO vo = eventService.g_update(g_number);
         model.addAttribute("vo", vo);
@@ -251,31 +233,26 @@ public class EventController {
         return "movie/community/g_board_writer_update";
     }
 //    수정한 자유게시판 글 등록 로직
-    @PostMapping("/free_board_writer_update_two")
-    public String free_board_writer_update_two(HttpSession session,Model model, EventVO vo){
+    @PostMapping("/community/free-posts/{freeNumber}/edit")
+    public String free_board_writer_update_two(@PathVariable("freeNumber") Integer freeNumber, HttpSession session, Model model, EventVO vo){
+        vo.setFree_number(freeNumber); // 고칠 글 번호는 주소 기준
 
         int resist=eventService.free_update_resist(vo);
         if(resist == 1) {
             UserDetails userDetails = (UserDetails) session.getAttribute("user");
             model.addAttribute("userSession", userDetails);
-            return "redirect:/movie/community/free_detail?free_number="+ vo.getFree_number();
-
-//            return "redirect:/movie/community/freeboard";
+            return "redirect:/community/free-posts/" + freeNumber;
         }else{
             return "movie/community/freeboard";
         }
         }
 
-//        글수정 취소
-    @GetMapping("/turn_back/{free_number}")
-    public String free_board_cancel(@PathVariable("free_number") Integer free_number){
-        return "redirect:/movie/community/free_detail?free_number="+ free_number;
-    }
 
 
 
 
-    @PostMapping("/Gallery_g_board")
+
+    @PostMapping("/community/notices")
     public String Gallery_g_board(EventVO vo, RedirectAttributes ra) {
         int result = eventService.gallery_g_board(vo);
         if (result == 1) {
@@ -284,27 +261,19 @@ public class EventController {
         } else {
             ra.addFlashAttribute("msg", "음, 이건 아니에요.");
         }
-        return "redirect:/movie/community/gboard";
+        return "redirect:/community/notices";
     }
 
 
 
 
-    @PostMapping("/g_delete")
-    public String g_delete(@RequestParam("g_number") Integer g_number) {
+    @PostMapping("/community/notices/{gNumber}/delete")
+    public String g_delete(@PathVariable("gNumber") Integer g_number) {
         eventService.g_delete(g_number);
-        return "redirect:/movie/community/gboard";
+        return "redirect:/community/notices";
     }
 
-    @GetMapping("/name")
-    public @ResponseBody String an(HttpSession session) {
-        String username = (String) session.getAttribute("username");
-        if (username != null) {
-            return "세셔은 살아있다.";
-        } else {
-            return "세션살려";
-        }
-    }
+
 
 
 }

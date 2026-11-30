@@ -34,7 +34,7 @@
 
         <div class="a_word" id="middle"><a th:if="${userSession == null}" id="sub_join">회원가입</a>
         <a th:if="${userSession !=null}"  onclick="location.href='/my-page'">마이페이지</a></div>
-        <div class="a_word" id="rights">   <a onclick="location.href='/movie/chats/Question'">문의사항</a></div>
+        <div class="a_word" id="rights">   <a onclick="location.href='/inquiries'">문의사항</a></div>
         </div>
             </div>
         </div>
@@ -54,14 +54,14 @@
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
             <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
-            <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
+            <div class="plus_menu" onclick="location.href='/events'">이벤트</div>
             <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
         </div>
         <div th:if="${roles=='ROLE_2'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
             <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
-            <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
+            <div class="plus_menu" onclick="location.href='/events'">이벤트</div>
             <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
             <div class="plus_menu" id="iPlus_menu" ><!--onclick="movie_modal_resist(event)"-->글등록</div>
 
@@ -70,7 +70,7 @@
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
             <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
-            <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
+            <div class="plus_menu" onclick="location.href='/events'">이벤트</div>
             <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
         </div>
         <div class="week_menu_function">
