@@ -70,7 +70,7 @@ public class ChatController {
         model.addAttribute("roles",roles);
 
         if (userDetails == null) {
-            return "redirect:/movie/login/login";
+            return "redirect:/auth/login";
         } else {
             model.addAttribute("userSession", userDetails);
             ChatVO vo = chatService.Question_detail(Q_number);

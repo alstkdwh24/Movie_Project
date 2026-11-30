@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Controller
-@RequestMapping("/movie")
+
 
 public class MovieController {
 
@@ -78,7 +78,7 @@ public class MovieController {
 //        return "movie/mains"; // 뷰 이름 반환
 //    }
 
-    @GetMapping("/mains")
+    @GetMapping("/")
     @CrossOrigin(origins = "http://15.164.7.12:9494") // 적절한 출처 설정
 
     public ModelAndView movieVOResponseEntity(HttpSession session, Model model, HttpSession session2, MovieVO vo) {

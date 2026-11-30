@@ -91,7 +91,7 @@ public class EventController {
 //        model.addAttribute("userId",userId);
 
         if (userDetails == null) {
-            return "redirect:/movie/login/login";
+            return "redirect:/auth/login";
         } else {
             model.addAttribute("userSession", userDetails);
             EventVO vo = eventService.freeselect(free_number);

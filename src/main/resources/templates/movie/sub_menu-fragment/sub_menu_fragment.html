@@ -20,18 +20,20 @@
 
 
         </div>
-        <div class="strong_title" onclick="location.href='/movie/mains'"><h2>JCGX</h2></div>
+        <div class="strong_title" onclick="location.href='/'"><h2>JCGX</h2></div>
         <div class="week_title">
             <div class="good"></div>
             <div class="icons">
 
     <div class="clouds">
        <div class="a_word" id="left">
-           <a th:if="${userSession==null}" onclick="location.href='/movie/login/login'">로그인</a>
-        <a th:if="${userSession!=null}" onclick="location.href='/movie/login/logout'">로그아웃</a></div>
+           <a th:if="${userSession==null}" onclick="location.href='/auth/login'">로그인</a>
+        <form th:if="${userSession!=null}" method="post" action="/auth/logout" style="display:inline; margin:0">
+            <button type="submit" style="background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer">로그아웃</button>
+        </form></div>
 
         <div class="a_word" id="middle"><a th:if="${userSession == null}" id="sub_join">회원가입</a>
-        <a th:if="${userSession !=null}"  onclick="location.href='/movie/user/Mypage'">마이페이지</a></div>
+        <a th:if="${userSession !=null}"  onclick="location.href='/my-page'">마이페이지</a></div>
         <div class="a_word" id="rights">   <a onclick="location.href='/movie/chats/Question'">문의사항</a></div>
         </div>
             </div>
@@ -73,7 +75,7 @@
         </div>
         <div class="week_menu_function">
 
-            <div class="small_icon" onclick="location.href='/movie/mains'"><span
+            <div class="small_icon" onclick="location.href='/'"><span
                     class="material-symbols-outlined" id="menus">
 home
 </span></div>
