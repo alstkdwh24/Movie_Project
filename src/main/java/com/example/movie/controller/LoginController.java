@@ -119,8 +119,6 @@ public class LoginController {
             return "redirect:/movie/mains";
         } else {
             ra.addFlashAttribute("msg", "로그인에 실패했습니다.");
-            System.out.println("vo.username :" + username);
-            System.out.println("pw: " + pw);
             return "redirect:/movie/login/login";
         }
     }

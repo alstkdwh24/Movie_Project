@@ -25,7 +25,6 @@ public class MyUserDetailService implements UserDetailsService {
         System.out.println("사용자가 로그인을 시도함: " + username);
 
         LoginVO vo = loginMapper.login(username);
-        System.out.println("조회된 사용자 정보: " + vo);
 
         if (vo != null) {
             return new MyUserDetail(vo); // 사용자 정보를 MyUserDetail로 변환

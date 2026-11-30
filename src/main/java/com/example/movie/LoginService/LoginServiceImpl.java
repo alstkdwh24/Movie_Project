@@ -23,8 +23,8 @@ public class LoginServiceImpl implements LoginService {
 
     @Override
     public int Login_join(LoginVO vo) {
-        String password= bCryptPasswordEncoder.encode(vo.getPw());
-        vo.setPw(password);
+        vo.setPw(bCryptPasswordEncoder.encode(vo.getPw()));
+        vo.setRoles("ROLE_1"); // 폼의 roles 값은 믿지 않는다(ROLE_2=관리자). 가입은 항상 일반 회원
 
 
         return loginMapper.Login_join(vo);
