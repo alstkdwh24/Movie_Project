@@ -15,6 +15,15 @@ import com.example.movie.RestController.Movie_ticket_resist_RestController;
 import com.example.movie.SecuritySet.MovieConfig;
 import com.example.movie.communityEventService.EventService;
 import com.example.movie.controller.EventController;
+import com.example.movie.controller.LoginController;
+import com.example.movie.SecuritySet.MyUserDetail;
+import com.example.movie.commandVO.LoginVO;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.test.web.servlet.MvcResult;
+import javax.servlet.http.HttpSession;
 import com.example.movie.movie_image_service.Movie_Image_Service;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,7 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {
         Movie_Resist_RestController.class, Delicious_resist_RestController.class, Event_Resist_RestController.class,
         Movie_gifticon_RestController.class, Movie_ticket_resist_RestController.class,
-        EventController.class, ApiRestController.class, Event_Board_RestController.class})
+        EventController.class, ApiRestController.class, Event_Board_RestController.class, LoginController.class})
 @Import(MovieConfig.class)
 @TestPropertySource(properties = "project.upload.path=build/test-upload")
 class SecurityAccessRulesTest {
@@ -302,6 +311,64 @@ class SecurityAccessRulesTest {
         verify(eventService).G_Comment(saved.capture());
         assertThat(saved.getValue().getUsername()).isEqualTo("alice");
         assertThat(saved.getValue().getNickname()).isNull(); // 매퍼가 회원 정보에서 채운다
+    }
+
+    // (g) 로그인: 처리 경로는 POST /auth/login(필터) 하나, 인증 직후 세션 ID 가 바뀐다
+    @Test
+    void login_changesSessionId_andFillsSessionValues() throws Exception {
+        givenMember("alice", "pw1");
+        MockHttpSession session = new MockHttpSession();
+        String before = session.getId();
+
+        MvcResult result = mvc.perform(post("/auth/login").session(session)
+                        .param("username", "alice").param("pw", "pw1"))
+                .andExpect(redirectedUrl("/"))
+                .andReturn();
+
+        HttpSession after = result.getRequest().getSession(false);
+        assertThat(after.getId()).isNotEqualTo(before); // 세션 고정 방지
+        assertThat(after.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)).isNotNull();
+        // 화면 컨트롤러(예: ReservationController)가 읽는 세션 값도 채워진다
+        assertThat(after.getAttribute("user")).isInstanceOf(UserDetails.class);
+        assertThat(after.getAttribute("roles")).isEqualTo("ROLE_1");
+    }
+
+    @Test
+    void login_wrongPassword_backToLogin_notAuthenticated() throws Exception {
+        givenMember("alice", "pw1");
+
+        MvcResult result = mvc.perform(post("/auth/login").param("username", "alice").param("pw", "nope"))
+                .andExpect(redirectedUrl("/auth/login"))
+                .andReturn();
+
+        HttpSession session = result.getRequest().getSession(false);
+        assertThat(session == null ? null : session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)).isNull();
+    }
+
+    @Test
+    void login_oldFormPath_isGone() throws Exception {
+        givenMember("alice", "pw1");
+
+        MvcResult result = mvc.perform(post("/auth/login/form").param("username", "alice").param("password", "pw1"))
+                .andExpect(status().isNotFound())
+                .andReturn();
+
+        verify(userDetailsService, never()).loadUserByUsername(anyString());
+        HttpSession session = result.getRequest().getSession(false);
+        assertThat(session == null ? null : session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY)).isNull();
+    }
+
+    @Test
+    void loginPage_get_stillServedByController() throws Exception {
+        mvc.perform(get("/auth/login")).andExpect(status().isOk()).andExpect(view().name("movie/login/login"));
+    }
+
+    private void givenMember(String username, String rawPassword) {
+        LoginVO member = new LoginVO();
+        member.setUsername(username);
+        member.setPw(new BCryptPasswordEncoder().encode(rawPassword));
+        member.setRoles("ROLE_1");
+        when(userDetailsService.loadUserByUsername(username)).thenReturn(new MyUserDetail(member));
     }
 
     private static EventVO postBy(String username) {

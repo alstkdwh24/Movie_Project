@@ -7,10 +7,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -25,10 +24,13 @@ import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.session.SessionInformationExpiredEvent;
 import org.springframework.security.web.session.SessionInformationExpiredStrategy;
+import org.springframework.web.servlet.FlashMap;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.support.SessionFlashMapManager;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import javax.servlet.ServletException;
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 import java.io.IOException;
@@ -93,16 +95,25 @@ public class MovieConfig implements WebMvcConfigurer {
 
 
         //시큐러티 기반의 플로그인을 사용한다.
+        // 로그인은 이 필터 한 곳에서만 처리한다(예전 LoginController POST /auth/login 과 /auth/login/form 이 둘 다 살아 있어
+        // 필터 쪽으로 로그인하면 세션 "user" 가 비어 화면에서 NPE 가 났다). 필터를 쓰면 인증 직후 세션 ID 가 바뀌고
+        // (세션 고정 방지, 기본 changeSessionId) maximumSessions 도 적용된다.
         http.formLogin()
-                .loginPage("/auth/login") // 커스터마이징된 로그인 페이지 경로
-                // 로그인 처리는 LoginController(POST /auth/login)가 한다. 이 필터 경로를 /auth/login 과 같게 두면
-                // 필터가 먼저 가로채 password 파라미터(폼은 pw)를 찾다가 항상 실패하므로 쓰이지 않는 다른 경로로 둔다
-                .loginProcessingUrl("/auth/login/form")
-////                .usernameParameter("yyy") // 사용자명 파라미터 이름 설정
-////                .passwordParameter("xxx"); //패스워드 파라미터 변경 시에 씋수있고
-                .defaultSuccessUrl("/")
-                .failureUrl("/auth/login")
-                .failureForwardUrl("/auth/login");
+                .loginPage("/auth/login") // GET 은 LoginController 가 화면을 보여 주고, POST 는 이 필터가 처리
+                .loginProcessingUrl("/auth/login")
+                .usernameParameter("username")
+                .passwordParameter("pw") // login.html 폼의 비밀번호 필드 이름
+                .successHandler((request, response, authentication) -> {
+                    // 화면 컨트롤러들이 읽는 세션 값(예전 컨트롤러 로그인과 같은 이름)
+                    HttpSession session = request.getSession();
+                    session.setAttribute("user", authentication.getPrincipal());
+                    session.setAttribute("roles", authentication.getAuthorities().stream()
+                            .map(GrantedAuthority::getAuthority).findFirst().orElse(null));
+                    session.setMaxInactiveInterval(2000);
+                    redirectWithMessage(request, response, "/", "정상적으로 로그인되었습니다");
+                })
+                .failureHandler((request, response, exception) ->
+                        redirectWithMessage(request, response, "/auth/login", "로그인에 실패했습니다."));
         http.logout()
                 // csrf 가 꺼져 있으면 logoutUrl 은 GET 도 받으므로 POST 만 받도록 직접 지정
                 .logoutRequestMatcher(new AntPathRequestMatcher("/auth/logout", "POST"))
@@ -145,11 +156,13 @@ public class MovieConfig implements WebMvcConfigurer {
 //        return new HttpSessionEventPublisher();
 //    }
 
-    @Bean
-    public AuthenticationManager authManager(HttpSecurity http) throws Exception {
-        AuthenticationManagerBuilder authenticationManagerBuilder =
-                http.getSharedObject(AuthenticationManagerBuilder.class);
-        // 사용자 세부 정보 서비스 설정 (예: userDetailService)
-        return authenticationManagerBuilder.build();
+    /** 필터에서 리다이렉트할 때도 컨트롤러의 addFlashAttribute("msg") 처럼 다음 화면에 한 번만 메시지를 보인다 */
+    private static void redirectWithMessage(HttpServletRequest request, HttpServletResponse response,
+                                            String target, String message) throws IOException {
+        FlashMap flashMap = new FlashMap();
+        flashMap.put("msg", message);
+        flashMap.setTargetRequestPath(target);
+        new SessionFlashMapManager().saveOutputFlashMap(flashMap, request, response);
+        response.sendRedirect(request.getContextPath() + target);
     }
 }
