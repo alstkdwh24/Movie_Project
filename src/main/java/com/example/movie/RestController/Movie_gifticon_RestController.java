@@ -1,5 +1,6 @@
 package com.example.movie.RestController;
 
+import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.MainsVO.DeliciousVO;
 import com.example.movie.commandVO.MainsVO.Movie_gifticonVO;
 import com.example.movie.commandVO.Response.Movie_gifticonVO_Responses;
@@ -66,17 +67,18 @@ public class Movie_gifticon_RestController {
         long size = Gifticon_file.getSize();
         String filePath = makeFolder();
         uploadPaths = uploadPath;
-        String savePath = uploadPath + "/" + filePath + "/" + Gifticon_filename;
+        String storedName = UploadFiles.storedName(Gifticon_file.getOriginalFilename()); // 클라이언트 파일명은 확장자 확인에만 쓴다
+        String savePath = uploadPath + "/" + filePath + "/" + storedName;
         System.out.println("파일명:" + Gifticon_filename);
 
-        File saveFile = new File(savePath);
+        File saveFile = UploadFiles.resolveInside(uploadPath, filePath, storedName).toFile();
         Gifticon_file.transferTo(saveFile);
         Movie_gifticonVO vo = new Movie_gifticonVO();
         vo.setMovie_filepath(filePath);
         vo.setGifticon_name(Gifticon_name);
         vo.setUploadPaths(uploadPaths);
         vo.setSize(size);
-        vo.setGifticon_filename(Gifticon_filename);
+        vo.setGifticon_filename(storedName);
         vo.setResist_textarea(resist_textarea);
         vo.setMovie_resist_filePath(savePath);
         int movie_gifticon_resist = movie_Image_Service.gifticon_resist(vo);
@@ -131,6 +133,8 @@ public class Movie_gifticon_RestController {
 
     @GetMapping("/images/gift-cards/{filePath}/{Gifticon_filename}")
     public ResponseEntity<Resource> gifticon_img(@PathVariable String filePath, @PathVariable String Gifticon_filename) throws IOException {
+        UploadFiles.requireSafeSegment(filePath);
+        UploadFiles.requireSafeSegment(Gifticon_filename);
 
         String path = "classpath:/static/css/uploadImage/files/" + filePath + "/" + Gifticon_filename;
 

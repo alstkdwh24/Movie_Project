@@ -1,5 +1,6 @@
 package com.example.movie.RestController;
 
+import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.ResponseVO;
 import com.example.movie.commandVO.MainsVO.EventVO_Board;
 import com.example.movie.movie_image_service.Movie_Image_Service;
@@ -64,17 +65,18 @@ public class Event_Resist_RestController {
         long size = event_resist_file.getSize();
         String filePath = makeFolder();
         uploadPaths = uploadPath;
-        String savePath = uploadPath + "/" + filePath + "/" + movie_filename;
+        String storedName = UploadFiles.storedName(event_resist_file.getOriginalFilename()); // 클라이언트 파일명은 확장자 확인에만 쓴다
+        String savePath = uploadPath + "/" + filePath + "/" + storedName;
         System.out.println("파일명:" + movie_filename);
 
-        File saveFile = new File(savePath);
+        File saveFile = UploadFiles.resolveInside(uploadPath, filePath, storedName).toFile();
         event_resist_file.transferTo(saveFile);
         EventVO_Board vo = new EventVO_Board();
         vo.setFilePath(filePath);
         vo.setEvent_name(event_name);
         vo.setUploadPaths(uploadPaths);
         vo.setSize(size);
-        vo.setMovie_filename(movie_filename);
+        vo.setMovie_filename(storedName);
         vo.setResist_textarea(resist_textarea);
         vo.setMovie_resist_filePath(savePath);
         int movie_resist_people = movie_Image_Service.event_board_resist(vo);
@@ -120,6 +122,8 @@ public class Event_Resist_RestController {
     @GetMapping("/images/events/{filePath}/{movie_filename}")
     public ResponseEntity<Resource> event_image_list_saveFile( @PathVariable String filePath,
                                                               @PathVariable String movie_filename) throws IOException {
+        UploadFiles.requireSafeSegment(filePath);
+        UploadFiles.requireSafeSegment(movie_filename);
 //        Path path= Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/"+ filePath + "/"+ movie_filename);
         String path = "classpath:/static/css/uploadImage/files/" + filePath + "/" + movie_filename;
         Resource resource = resourceLoader.getResource(path);//            String path="\"/resources/static/css/uploadImage/files/" + filePath +"/" + movie_filename;

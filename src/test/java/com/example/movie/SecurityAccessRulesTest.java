@@ -19,6 +19,11 @@ import com.example.movie.controller.LoginController;
 import com.example.movie.SecuritySet.MyUserDetail;
 import com.example.movie.commandVO.LoginVO;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import com.example.movie.commandVO.MainsVO.MovieVO;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -361,6 +366,61 @@ class SecurityAccessRulesTest {
     @Test
     void loginPage_get_stillServedByController() throws Exception {
         mvc.perform(get("/auth/login")).andExpect(status().isOk()).andExpect(view().name("movie/login/login"));
+    }
+
+    // (h) 이미지 등록·제공: 저장 이름은 서버가 정하고, 주소의 경로 조각에 '..' 가 있으면 400
+    @Test
+    @WithMockUser(roles = "2")
+    void movieUpload_clientFilenameIgnored_savedAsUuidInsideRoot() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "../../escape.png", "image/png", new byte[]{1, 2, 3});
+
+        mvc.perform(multipart("/api/movies").file(file).param("movie_title", "t").param("movie_textarea", "x")
+                        .param("movie_filename", "../../escape.png").param("uploadPaths", "x"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<MovieVO> saved = ArgumentCaptor.forClass(MovieVO.class);
+        verify(movieImageService).movie_resist(saved.capture());
+        String storedName = saved.getValue().getMovie_filename();
+        assertThat(storedName).matches("[0-9a-f-]{36}\\.png");
+        Path stored = Paths.get("build/test-upload", saved.getValue().getFilePath(), storedName);
+        assertThat(Files.exists(stored)).isTrue();
+        Files.deleteIfExists(stored);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/movies", "/api/events", "/api/gift-cards"})
+    @WithMockUser(roles = "2")
+    void upload_disallowedExtension_400_andNothingSaved(String path) throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "shell.jsp", "image/png", new byte[]{1});
+
+        mvc.perform(multipart(path).file(file)
+                        .param("movie_title", "t").param("movie_textarea", "x").param("movie_filename", "shell.jsp")
+                        .param("event_name", "e").param("resist_textarea", "x")
+                        .param("Gifticon_name", "g").param("Gifticon_filename", "shell.jsp")
+                        .param("uploadPaths", "x"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(movieImageService);
+    }
+
+    @Test
+    @WithMockUser(roles = "2")
+    void snackAndTicketUpload_disallowedExtension_400() throws Exception {
+        mvc.perform(multipart("/api/snacks").file(new MockMultipartFile("delicious_file", "a.html", "text/html", new byte[]{1}))
+                        .param("delicious_name", "n").param("delicious_filename", "a.html")
+                        .param("resist_textarea", "x").param("uploadPaths", "x"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(multipart("/api/movie-tickets").file(new MockMultipartFile("movie_ticket_file", "a.html", "text/html", new byte[]{1}))
+                        .param("movie_ticket_name", "n").param("movie_ticket_filename", "a.html")
+                        .param("resist_textarea", "x").param("uploadPaths", "x"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(movieImageService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/images/movies/20261201/..secret.png", "/images/snacks/20261201/..a.png",
+            "/images/events/20261201/b..jpg", "/images/gift-cards/..x/a.png", "/images/movie-tickets/20261201/a..png"})
+    void imageServe_dotDotInSegment_400(String path) throws Exception {
+        mvc.perform(get(path)).andExpect(status().isBadRequest());
     }
 
     private void givenMember(String username, String rawPassword) {

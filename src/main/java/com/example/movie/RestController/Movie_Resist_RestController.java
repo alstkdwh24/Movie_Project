@@ -1,5 +1,6 @@
 package com.example.movie.RestController;
 
+import com.example.movie.util.UploadFiles;
 import com.example.movie.ImageProperties.ImageProperties;
 import com.example.movie.commandVO.MainsVO.EventVO_Board;
 import com.example.movie.commandVO.MainsVO.MovieVO;
@@ -66,7 +67,8 @@ public class Movie_Resist_RestController {
 //        String uuid=UUID.randomUUID().toString();
         String filePath = makeFolder();
         uploadPaths = uploadPath;
-        String savePath = uploadPath + "/" + filePath + "/" + movie_filename;
+        String storedName = UploadFiles.storedName(movie_resist_file.getOriginalFilename()); // 클라이언트 파일명은 확장자 확인에만 쓴다
+        String savePath = uploadPath + "/" + filePath + "/" + storedName;
 //        String name=uuid+movie_filename;
 //        System.out.println("savePath_two:"+savePath_two);
         System.out.println("파일명:" + movie_filename); //원본파일명 DB저장
@@ -75,7 +77,7 @@ public class Movie_Resist_RestController {
         System.out.println("업로그 할 경로:" + savePath); //업로드할 경로 저장
 
 
-        File saveFile = new File(savePath);
+        File saveFile = UploadFiles.resolveInside(uploadPath, filePath, storedName).toFile();
 
         movie_resist_file.transferTo(saveFile);//업로드 바로
         System.out.println();
@@ -83,7 +85,7 @@ public class Movie_Resist_RestController {
         vo.setFilePath(filePath);
         vo.setUploadPaths(uploadPaths);
         vo.setMovie_title(movie_title);
-        vo.setMovie_filename(movie_filename);
+        vo.setMovie_filename(storedName); // 이미지 주소(/images/movies/{날짜}/{파일명})에 쓰이는 이름
 //        vo.setUuid(uuid);
         vo.setSize(size);
         vo.setMovie_resist_filePath(savePath);
@@ -98,7 +100,8 @@ public class Movie_Resist_RestController {
     @GetMapping("/images/movies/{filePaths}/{movie_filename_two}")
     @ResponseBody
     public ResponseEntity<Resource> serveFile(@PathVariable String filePaths, @PathVariable String movie_filename_two) {
-        System.out.println("finalFilename_one"+ filePath);
+        UploadFiles.requireSafeSegment(filePaths);
+        UploadFiles.requireSafeSegment(movie_filename_two);
         try {
 //            Path path = Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/" + filePaths + "/" + movie_filename_two);
             Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePaths + "/"+ movie_filename_two);

@@ -1,5 +1,6 @@
 package com.example.movie.RestController;
 
+import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.MainsVO.DeliciousVO;
 import com.example.movie.commandVO.MainsVO.Movie_ticketVO;
 import com.example.movie.commandVO.Response.DeliciousVO_Responses;
@@ -62,13 +63,14 @@ public class Delicious_resist_RestController {
         long size = delicious_file.getSize();
         String filePath = makeFolder();
         uploadPaths = uploadPath;
-        String savePath = uploadPath + "/" + filePath + "/" + delicious_filename;
+        String storedName = UploadFiles.storedName(delicious_file.getOriginalFilename()); // 클라이언트 파일명은 확장자 확인에만 쓴다
+        String savePath = uploadPath + "/" + filePath + "/" + storedName;
         System.out.println("파일명:" + delicious_filename);
 
-        File saveFile = new File(savePath);
+        File saveFile = UploadFiles.resolveInside(uploadPath, filePath, storedName).toFile();
         delicious_file.transferTo(saveFile);
         DeliciousVO vo = new DeliciousVO();
-        vo.setDelicious_filename(delicious_filename);
+        vo.setDelicious_filename(storedName);
         vo.setDelicious_name(delicious_name);
         vo.setSize(size);
         vo.setUploadPaths(uploadPaths);
@@ -136,6 +138,8 @@ public class Delicious_resist_RestController {
 
     @GetMapping("/images/snacks/{filePath}/{delicious_filename}")
     public ResponseEntity<Resource> delicious_image(@PathVariable String filePath, @PathVariable String delicious_filename) throws IOException {
+        UploadFiles.requireSafeSegment(filePath);
+        UploadFiles.requireSafeSegment(delicious_filename);
 
         Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ delicious_filename);
         String fileName = resource.getFilename();
