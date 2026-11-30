@@ -16,9 +16,6 @@ select * from members where username=#{username}
 
 </select>
 
-    <select id="getAcount" resultType="LoginVO">
-        select * from members where username=#{username}
-    </select>
 
     <update id="get_Mypage_Modify" parameterType="map">
         update members

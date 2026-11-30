@@ -105,15 +105,7 @@
                 <div id="comment_two"></div>
             </div>
 
-            <div id="botton_buttom">
-                <div id="buttom_two" th:if="${vo.username} == ${userSession.username}">
-                    <button id="talk_button_update"
-                    >
-                        수정
-                    </button>
-                    <button id="talk_button_cancel">삭제</button>
-                </div>
-            </div>
+            <!-- 문의 수정·삭제는 서버에 기능이 없어 버튼을 두지 않는다(예전에는 공지사항 JS가 붙어 공지 경로로 갔다) -->
 
         </div>
 
@@ -147,9 +139,6 @@
 
 <!--커뮤니티 js-->
 <script src="/js/modal/Gallery_modal2.js"></script>
-
-<!--삭제js-->
-<script src="/js/data/event/g_detail.js"></script>
 
 <!--미니 메뉴-->
 <script src="/js/modal/menu_modal.js"></script>
