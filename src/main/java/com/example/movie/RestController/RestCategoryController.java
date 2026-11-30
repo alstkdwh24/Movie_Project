@@ -28,29 +28,29 @@ public class RestCategoryController {
     private int seatPrice;
 
 
-    @GetMapping("/getMovieCategory")
+    @GetMapping(value = "/api/movie-categories", params = "level=1")
     public ResponseEntity<ArrayList<CategoryVO>> getMovieCategory(){
         return new ResponseEntity<>(reservationService.getMovieCategory(), HttpStatus.OK);
     }
-    @GetMapping("/getMovieCategory2")
+    @GetMapping(value = "/api/movie-categories", params = "level=2")
     public ResponseEntity<ArrayList<CategoryVO>> getMovieCategory2(){
         return new ResponseEntity<>(reservationService.getMovieCategory2(), HttpStatus.OK);
     }
-    @GetMapping("/getMovieCategory3")
+    @GetMapping(value = "/api/movie-categories", params = "level=3")
     public ResponseEntity<ArrayList<CategoryVO>> getMovieCategory3(){
         return new ResponseEntity<>(reservationService.getMovieCategory3(), HttpStatus.OK);
     }
-    @GetMapping("/getMovieCategoryChild/{group_id}/{movie_category_lv}/{movie_detail_lv}")
-    public ResponseEntity<ArrayList<CategoryVO>> getMovieCategoryChild(@PathVariable("group_id") String group_id,
-                                                                        @PathVariable("movie_category_lv") Integer movie_category_lv,
-                                                                       @PathVariable("movie_detail_lv") Integer movie_detail_lv){
+    @GetMapping("/api/movie-categories/{groupId}/children")
+    public ResponseEntity<ArrayList<CategoryVO>> getMovieCategoryChild(@PathVariable("groupId") String group_id,
+                                                                        @RequestParam("parentLevel") Integer movie_category_lv,
+                                                                       @RequestParam("detailParentLevel") Integer movie_detail_lv){
         CategoryVO vo=CategoryVO.builder().group_id(group_id)
                 .movie_category_lv(movie_category_lv)
                 .movie_detail_lv(movie_detail_lv)
                 .build();
         return new ResponseEntity<>(reservationService.getMovieCategoryChild(vo), HttpStatus.OK);
     }
-    @PostMapping("/resist_reservation")
+    @PostMapping("/api/reservations")
     public ResponseEntity<ReservationVO> createReservation(@RequestBody  ReservationVO vo, Principal principal) {
         if (principal == null) {
             return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);

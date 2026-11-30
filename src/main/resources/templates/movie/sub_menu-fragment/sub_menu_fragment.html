@@ -15,7 +15,7 @@
                                    height="70%"
                                    src="https://img.icons8.com/arcade/64/popcorn.png"
                                    alt="popcorn"/></div>
-            <div class="bird"  id="bird_ticket" onclick="location.href='/movie/Reservation/reservation'"><img
+            <div class="bird"  id="bird_ticket" onclick="location.href='/reservations/new'"><img
                     width="40%" height="60%" src="/css/img/icon/movies.png" alt=""></div>
 
 
@@ -53,14 +53,14 @@
         <div th:if="${roles=='ROLE_1'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
-            <div class="plus_menu" onclick="location.href='/movie/Reservation/reservation'">예매</div>
+            <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
             <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
             <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
         </div>
         <div th:if="${roles=='ROLE_2'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
-            <div class="plus_menu" onclick="location.href='/movie/Reservation/reservation'">예매</div>
+            <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
             <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
             <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
             <div class="plus_menu" id="iPlus_menu" ><!--onclick="movie_modal_resist(event)"-->글등록</div>
@@ -69,7 +69,7 @@
         <div th:if="${roles != 'ROLE_1' && roles != 'ROLE_2'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
-            <div class="plus_menu" onclick="location.href='/movie/Reservation/reservation'">예매</div>
+            <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
             <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
             <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
         </div>

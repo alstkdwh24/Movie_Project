@@ -39,7 +39,7 @@ public class RestPaymentController {
      * 결제 확정. 클라이언트는 paymentId만 보낸다.
      * 서버가 포트원에서 결제를 직접 조회해 상태(PAID)와 금액을 DB 예약과 비교한 뒤에만 저장한다.
      */
-    @PostMapping("/payment/complete")
+    @PostMapping("/api/payments/confirmations")
     public ResponseEntity<Void> completePayment(@RequestBody PaymentVO vo, Principal principal) {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -68,6 +68,7 @@ public class RestPaymentController {
      * 포트원 결제 승인 웹훅. 브라우저가 확정 요청을 못 보낸 경우(창 닫음 등)에도 확정하거나 환불한다.
      * 서명이 맞는 요청만 받고, 본문을 믿지 않고 포트원에서 결제를 다시 조회한다(completePayment와 같은 검증).
      * 처리하지 못하면 5xx로 답해 포트원이 다시 보내게 한다.
+     * 이 경로는 포트원 콘솔에 등록한 값이라 다른 API처럼 /api 아래로 옮기지 않는다.
      */
     @PostMapping("/payment/webhook")
     public ResponseEntity<Void> paymentWebhook(HttpServletRequest request) throws IOException {
@@ -111,7 +112,7 @@ public class RestPaymentController {
     }
 
     /** 결제 내역: 로그인한 본인 것만. 예전에는 username 파라미터로 아무나 남의 내역을 볼 수 있었다 */
-    @GetMapping("/movie/payment/report")
+    @GetMapping("/api/me/payments")
     public ResponseEntity<ArrayList<PaymentVO>> payment_report(Principal principal) {
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();

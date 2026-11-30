@@ -116,7 +116,7 @@ seat_resist.onclick = function () {
         // 가격
         $.ajax({
             type: "post",
-            url: "/resist_reservation",
+            url: "/api/reservations",
             contentType: "application/json",
             data: JSON.stringify({
                 movieTitle: movieTitleInput,
@@ -130,7 +130,7 @@ seat_resist.onclick = function () {
                 paymentId: paymentId
             }),
             success: function (response) {
-                location.href = "/movie/Reservation/reservation_report"
+                location.href = "/reservations"
                 alert("성공하였습니다");
                 sessionStorage.removeItem("place");
                 sessionStorage.removeItem("time")
@@ -143,6 +143,6 @@ seat_resist.onclick = function () {
         });
     } else {
         console.log("여기요")
-        location.href = "/movie/Reservation/reservation"
+        location.href = "/reservations/new"
     }
 }
