@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.ArrayList;
 import java.util.Map;
 @RestController
@@ -39,8 +40,13 @@ public class Question_RestController {
 
     }
     @PostMapping("/{qNumber}/comments")
-    public ResponseEntity<Q_CommentVO> Question_comment_resist(@PathVariable("qNumber") Integer qNumber, @RequestBody Q_CommentVO vo){
+    public ResponseEntity<Q_CommentVO> Question_comment_resist(@PathVariable("qNumber") Integer qNumber, @RequestBody Q_CommentVO vo, Principal principal){
+        if (principal == null) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
         vo.setQ_number(qNumber); // 댓글을 달 문의 번호는 주소 기준
+        vo.setUsername(principal.getName()); // 작성자는 요청 본문 값이 아니라 로그인 사용자. 닉네임은 매퍼가 회원 정보에서 채운다
+        vo.setNickname(null);
         int Chat_for=chatService.Question_comment_resist(vo);
 
         if(Chat_for==1){

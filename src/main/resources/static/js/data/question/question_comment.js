@@ -64,12 +64,10 @@ Question_submit.onclick = function () {
         type: "POST", // POST 메소드로 설정
         contentType: "application/json",
         url: `/api/inquiries/${encodeURIComponent(String(Q_number).trim())}/comments`,
+        // 작성자(username·닉네임)는 서버가 로그인 사용자로 채운다
         data: JSON.stringify({
-            nickname: nicknames,
-            comment_date: comment_date_two,
             comment: comments,
-            q_number: Q_number,
-            username: QNumber
+            q_number: Q_number
         }),
         success: function () {
             alert("성공하였습니다");
@@ -77,8 +75,16 @@ Question_submit.onclick = function () {
             location.href = url; // 페이지 이동
 
         },
-        error: function (error) {
-            console.error("AJAX 요청 실패:", error);
+        error: function (xhr) {
+            if (xhr.status === 401) {
+                alert("로그인 후 댓글을 쓸 수 있습니다.");
+                location.href = "/auth/login";
+                return;
+            }
+            if (xhr.status === 403) {
+                alert("본인 문의에만 댓글을 쓸 수 있습니다.");
+                return;
+            }
             alert("아쉽습니다.");
         }
     });

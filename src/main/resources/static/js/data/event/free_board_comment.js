@@ -26,18 +26,18 @@ document.addEventListener('DOMContentLoaded', (event) => {
     //     location.href="/community/free-posts";
     // }
     const free_number = document.getElementById("freenumber");
+    // 글 삭제: 작성자 본인 또는 관리자만(서버가 확인, 남의 글이면 403). 버튼은 작성자·관리자에게만 보인다
     const talk_button_cancel = document.getElementById("talk_button_cancel_two");
-    talk_button_cancel.onclick = function () {
-        $.ajax({
-            type: "DELETE",
-            url: `/api/free-posts/${encodeURIComponent(free_number.value)}/comments`,
-            success: function () {
-            location.href = "/community/free-posts";
-            },
-            error: function (jqXHR, textStatus, errorThrown) {
-                alert("AJAX 요청 실패: " + textStatus);
+    if (talk_button_cancel) {
+        talk_button_cancel.onclick = function (e) {
+            e.preventDefault();
+            if (!confirm("글을 삭제할까요? 댓글도 함께 지워집니다.")) {
+                return;
             }
-        });
+            document.free_detail_two.method = "post";
+            document.free_detail_two.action = `/community/free-posts/${encodeURIComponent(free_number.value)}/delete`;
+            document.free_detail_two.submit();
+        }
     }
 
 
@@ -120,10 +120,8 @@ talk_button_free.onclick = function (event) {
         url: `/api/free-posts/${encodeURIComponent(his)}/comments`,
         contentType: "application/json",
         data: JSON.stringify({
+            // 작성자(username)는 서버가 로그인 사용자로 채운다
             comment: textarea.value, // textarea의 값을 가져옵니다.
-            comment_date: write_time.innerText, // 작성 시간을 가져옵니다 (innerText 사용).
-            username: username_user.value, // user_id의 값을 가져옵니다.
-            user_image: userimage, // user_image의 값을 가져옵니다.
             free_number: his
         }),
         // data:JSON.stringify(data),
@@ -132,10 +130,13 @@ talk_button_free.onclick = function (event) {
             let url = `/community/free-posts/${encodeURIComponent(his)}`;
             location.href = url; // 페이지 이동
         },
-        error: function (response) {
+        error: function (xhr) {
+            if (xhr.status === 401) {
+                alert("로그인 후 댓글을 쓸 수 있습니다.");
+                location.href = "/auth/login";
+                return;
+            }
             alert("다시 시도하세요");
-            console.log(data); // 데이터 확인
-
         }
     });
 }

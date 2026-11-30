@@ -73,22 +73,24 @@
     </select>
 
 
+    <!-- 작성자 본인 또는 관리자(admin=true)만. 0건이면 컨트롤러가 403 -->
     <delete id="free_delete">
-
         delete
         from free_gallery
         where free_number = #{free_number}
-
+          and (#{admin} or username = #{username})
     </delete>
         <delete id="free_comment">
             DELETE FROM comment WHERE free_number = #{free_number}; -- 먼저 자식 레코드 삭제
 
         </delete>
 
+    <!-- 작성자 본인 또는 관리자(admin=true)만. 0건이면 컨트롤러가 403 -->
     <delete id="g_delete">
         delete
         from g_gallery
         where g_number = #{g_number}
+          and (#{admin} or username = #{username})
     </delete>
 
     <select id="g_update" resultType="EventVO">
@@ -119,9 +121,10 @@
     </select>
 
     <insert id="G_Comment" parameterType="G_CommentVO">
+        <!-- 닉네임은 클라이언트 값이 아니라 로그인 사용자(username)의 회원 정보에서 가져온다 -->
         insert into comment_g (comment, comment_date, nickname ,g_number)values(
-                                                                       #{comment},now(),#{nickname},#{g_number}
-                                                                      )
+            #{comment}, now(), (select nickname from members where username = #{username}), #{g_number}
+        )
     </insert>
 
     <select id="G_comment_show" parameterType="int" resultType="G_CommentVO">
@@ -133,7 +136,7 @@
             free_contents=#{free_contents},
             free_title=#{free_title}
         where free_number=#{free_number}
-
+          and username=#{username}
     </update>
 
 </mapper>

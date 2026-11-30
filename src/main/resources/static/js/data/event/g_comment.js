@@ -97,16 +97,20 @@ comment_submit.onclick = function () {
         type: "post",
         contentType: "application/JSON",
         url: `/api/notices/${encodeURIComponent(g_numbers)}/comments`,
+        // 작성자 닉네임은 서버가 로그인 사용자의 회원 정보로 채운다
         data: JSON.stringify({
-            nickname: nickname,
-            comment_date: comment_date_two,
             comment: comment_write,
             g_number: g_numbers
         }),
         success: function () {
             alert("성공했습니다.");
         },
-        error: function () {
+        error: function (xhr) {
+            if (xhr.status === 401) {
+                alert("로그인 후 댓글을 쓸 수 있습니다.");
+                location.href = "/auth/login";
+                return;
+            }
             alert("잘못되었습니다.")
         }
     })

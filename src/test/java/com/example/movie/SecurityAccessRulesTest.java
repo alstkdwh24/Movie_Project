@@ -3,6 +3,11 @@ package com.example.movie;
 import com.example.movie.LoginService.LoginService;
 import com.example.movie.RestController.ApiRestController;
 import com.example.movie.RestController.Delicious_resist_RestController;
+import com.example.movie.RestController.Event_Board_RestController;
+import com.example.movie.commandVO.EventVO;
+import com.example.movie.commandVO.G_CommentVO;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.MediaType;
 import com.example.movie.RestController.Event_Resist_RestController;
 import com.example.movie.RestController.Movie_Resist_RestController;
 import com.example.movie.RestController.Movie_gifticon_RestController;
@@ -26,6 +31,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultMatcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -36,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(controllers = {
         Movie_Resist_RestController.class, Delicious_resist_RestController.class, Event_Resist_RestController.class,
         Movie_gifticon_RestController.class, Movie_ticket_resist_RestController.class,
-        EventController.class, ApiRestController.class})
+        EventController.class, ApiRestController.class, Event_Board_RestController.class})
 @Import(MovieConfig.class)
 @TestPropertySource(properties = "project.upload.path=build/test-upload")
 class SecurityAccessRulesTest {
@@ -126,5 +133,182 @@ class SecurityAccessRulesTest {
     @Test
     void adminPage_anonymous_redirectsToLogin() throws Exception {
         mvc.perform(get("/admin/movies/new").accept("text/html")).andExpect(redirectedUrlPattern("**/auth/login"));
+    }
+
+    // (e) 커뮤니티 글: 등록·수정·삭제는 로그인 필수, 수정은 작성자만, 삭제는 작성자 또는 관리자
+    @ParameterizedTest
+    @ValueSource(strings = {"/community/free-posts", "/community/notices", "/community/free-posts/1/edit",
+            "/community/free-posts/1/delete", "/community/notices/1/delete"})
+    void communityWrite_anonymous_redirectsToLogin(String path) throws Exception {
+        mvc.perform(post(path).accept("text/html")).andExpect(redirectedUrlPattern("**/auth/login"));
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freePostCreate_authorIsLoginUser_notFormValue() throws Exception {
+        when(eventService.gallery_free_board(any())).thenReturn(1);
+
+        mvc.perform(post("/community/free-posts").param("username", "mallory").param("free_title", "t"))
+                .andExpect(redirectedUrl("/community/free-posts"));
+
+        ArgumentCaptor<EventVO> saved = ArgumentCaptor.forClass(EventVO.class);
+        verify(eventService).gallery_free_board(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("alice");
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void noticeCreate_authorIsLoginUser_notFormValue() throws Exception {
+        when(eventService.gallery_g_board(any())).thenReturn(1);
+
+        mvc.perform(post("/community/notices").param("username", "mallory")).andExpect(redirectedUrl("/community/notices"));
+
+        ArgumentCaptor<EventVO> saved = ArgumentCaptor.forClass(EventVO.class);
+        verify(eventService).gallery_g_board(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("alice");
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freePostEditPage_othersPost_403() throws Exception {
+        when(eventService.free_detail_update_select(1)).thenReturn(postBy("bob"));
+
+        mvc.perform(get("/community/free-posts/1/edit")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "2")
+    void noticeEditPage_othersPost_403_evenForAdmin() throws Exception {
+        when(eventService.g_update(1)).thenReturn(postBy("bob"));
+
+        mvc.perform(get("/community/notices/1/edit")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void editPage_missingPost_404() throws Exception {
+        mvc.perform(get("/community/free-posts/9/edit")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freePostUpdate_othersPost_403() throws Exception {
+        when(eventService.free_update_resist(any())).thenReturn(0); // 매퍼의 작성자 조건에 걸려 0건
+        when(eventService.free_detail_update_select(1)).thenReturn(postBy("bob"));
+
+        mvc.perform(post("/community/free-posts/1/edit").param("username", "bob").param("free_title", "x"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freePostUpdate_ownPost_updatesWithLoginUser() throws Exception {
+        when(eventService.free_update_resist(any())).thenReturn(1);
+
+        mvc.perform(post("/community/free-posts/1/edit").param("username", "bob").param("free_title", "x"))
+                .andExpect(redirectedUrl("/community/free-posts/1"));
+
+        ArgumentCaptor<EventVO> updated = ArgumentCaptor.forClass(EventVO.class);
+        verify(eventService).free_update_resist(updated.capture());
+        assertThat(updated.getValue().getUsername()).isEqualTo("alice");
+        assertThat(updated.getValue().getFree_number()).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freePostDelete_othersPost_403_andNothingDeleted() throws Exception {
+        when(eventService.free_detail_update_select(1)).thenReturn(postBy("bob"));
+
+        mvc.perform(post("/community/free-posts/1/delete")).andExpect(status().isForbidden());
+        verify(eventService, never()).free_delete(anyInt(), any(), anyBoolean());
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void freePostDelete_admin_deletesOthersPost() throws Exception {
+        when(eventService.free_detail_update_select(1)).thenReturn(postBy("bob"));
+        when(eventService.free_delete(1, "boss", true)).thenReturn(true);
+
+        mvc.perform(post("/community/free-posts/1/delete")).andExpect(redirectedUrl("/community/free-posts"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freePostDelete_ownPost_deletes() throws Exception {
+        when(eventService.free_detail_update_select(1)).thenReturn(postBy("alice"));
+        when(eventService.free_delete(1, "alice", false)).thenReturn(true);
+
+        mvc.perform(post("/community/free-posts/1/delete")).andExpect(redirectedUrl("/community/free-posts"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void noticeDelete_othersPost_403() throws Exception {
+        when(eventService.g_delete(1, "alice", false)).thenReturn(0); // 매퍼의 작성자 조건에 걸려 0건
+        when(eventService.g_update(1)).thenReturn(postBy("bob"));
+
+        mvc.perform(post("/community/notices/1/delete")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void noticeDelete_missing_404() throws Exception {
+        mvc.perform(post("/community/notices/9/delete")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void noticeDelete_admin_passesAdminFlag() throws Exception {
+        when(eventService.g_delete(1, "boss", true)).thenReturn(1);
+
+        mvc.perform(post("/community/notices/1/delete")).andExpect(redirectedUrl("/community/notices"));
+    }
+
+    // (f) 댓글 작성: 로그인 필수, 작성자는 요청 본문이 아니라 로그인 사용자
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/free-posts/1/comments", "/api/notices/1/comments"})
+    void commentPost_anonymous_401(String path) throws Exception {
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content("{\"comment\":\"hi\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(eventService);
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void freeComment_usernameFromLogin() throws Exception {
+        when(eventService.Post_comment(any())).thenReturn(1);
+
+        mvc.perform(post("/api/free-posts/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"hi\",\"username\":\"mallory\"}"))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<EventVO> saved = ArgumentCaptor.forClass(EventVO.class);
+        verify(eventService).Post_comment(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("alice");
+        assertThat(saved.getValue().getFree_number()).isEqualTo(1);
+    }
+
+    @Test
+    @WithMockUser(username = "alice", roles = "1")
+    void noticeComment_usernameFromLogin_clientNicknameIgnored() throws Exception {
+        when(eventService.G_Comment(any())).thenReturn(1);
+
+        mvc.perform(post("/api/notices/1/comments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"comment\":\"hi\",\"username\":\"mallory\",\"nickname\":\"운영자\"}"))
+                .andExpect(status().isCreated());
+
+        ArgumentCaptor<G_CommentVO> saved = ArgumentCaptor.forClass(G_CommentVO.class);
+        verify(eventService).G_Comment(saved.capture());
+        assertThat(saved.getValue().getUsername()).isEqualTo("alice");
+        assertThat(saved.getValue().getNickname()).isNull(); // 매퍼가 회원 정보에서 채운다
+    }
+
+    private static EventVO postBy(String username) {
+        EventVO vo = new EventVO();
+        vo.setUsername(username);
+        vo.setFree_number(1);
+        vo.setG_number(1);
+        return vo;
     }
 }

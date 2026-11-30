@@ -5,6 +5,8 @@ import com.example.movie.commandVO.G_CommentVO;
 import com.example.movie.util.Criteria;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.util.ArrayList;
 
@@ -64,9 +66,15 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventVO free_delete(int free_number) {
-        eventMapper.free_delete(free_number);
-        return null;
+    @Transactional
+    public boolean free_delete(int free_number, String username, boolean admin) {
+        // comment 가 글을 참조하므로 댓글을 먼저 지운다. 글 삭제가 작성자 조건으로 0건이면 댓글 삭제도 되돌린다
+        eventMapper.free_comment(free_number);
+        if (eventMapper.free_delete(free_number, username, admin) != 1) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return false;
+        }
+        return true;
     }
 
     @Override
@@ -75,8 +83,8 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public void g_delete(int g_number) {
-        eventMapper.g_delete(g_number);
+    public int g_delete(int g_number, String username, boolean admin) {
+        return eventMapper.g_delete(g_number, username, admin);
     }
 
     @Override

@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -55,8 +56,12 @@ public class Event_Board_RestController {
 
     //자유게시판 댓글 쓰기 기능
     @PostMapping("/api/free-posts/{freeNumber}/comments")
-    public ResponseEntity<EventVO> Post_comment(@PathVariable("freeNumber") Integer freeNumber, @RequestBody EventVO vo) {
+    public ResponseEntity<EventVO> Post_comment(@PathVariable("freeNumber") Integer freeNumber, @RequestBody EventVO vo, Principal principal) {
+        if (principal == null) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
         vo.setFree_number(freeNumber); // 댓글을 달 글 번호는 주소 기준
+        vo.setUsername(principal.getName()); // 작성자는 요청 본문 값이 아니라 로그인 사용자
         int savecomment = eventService.Post_comment(vo);
         if (savecomment == 1) {
             return new ResponseEntity<>(vo, HttpStatus.CREATED);
@@ -66,8 +71,13 @@ public class Event_Board_RestController {
     }
 
     @PostMapping("/api/notices/{gNumber}/comments")
-    public ResponseEntity<G_CommentVO>G_Comment(@PathVariable("gNumber") Integer gNumber, @RequestBody G_CommentVO vo){
+    public ResponseEntity<G_CommentVO>G_Comment(@PathVariable("gNumber") Integer gNumber, @RequestBody G_CommentVO vo, Principal principal){
+        if (principal == null) {
+            return new ResponseEntity<>(HttpStatus.UNAUTHORIZED);
+        }
         vo.setG_number(gNumber); // 댓글을 달 글 번호는 주소 기준
+        vo.setUsername(principal.getName()); // 닉네임은 매퍼가 이 사용자의 회원 정보에서 채운다
+        vo.setNickname(null);
         int G_number=eventService.G_Comment(vo);
         if(G_number==1){
             return new ResponseEntity<>(vo, HttpStatus.CREATED);
