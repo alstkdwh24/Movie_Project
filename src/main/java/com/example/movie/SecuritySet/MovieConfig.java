@@ -64,12 +64,16 @@ public class MovieConfig implements WebMvcConfigurer {
         // ROLE_1=일반 회원, ROLE_2=관리자. /api/me·/api/reservations·/api/payments 는 컨트롤러가 Principal로 401을 돌려준다.
         // /payment/webhook 은 포트원이 부르는 공개 주소라 permitAll 로 둔다(서명 검증은 컨트롤러).
         http.authorizeRequests((authorize) -> authorize
-                .antMatchers("/my-page/**").hasAnyRole("1", "2")
-                .antMatchers("/admin/**").hasRole("2")
-                .antMatchers(HttpMethod.POST, "/api/movies", "/api/snacks", "/api/events", "/api/gift-cards", "/api/movie-tickets").hasRole("2")
-                .antMatchers("/community/free-posts/new", "/community/notices/new").hasAnyRole("1", "2")
-                .antMatchers("/reservations/**").hasAnyRole("1", "2")
-                .antMatchers("/inquiries/**", "/api/inquiries/**").hasAnyRole("1", "2")
+                // mvcMatchers: Spring MVC와 같은 규칙으로 경로를 맞춘다. antMatchers 는 끝 슬래시(/api/movies/)를 다른 경로로 보는데
+                // MVC 는 같은 핸들러로 보내므로, 규칙을 비껴 permitAll 로 컨트롤러에 닿는 틈이 생긴다.
+                .mvcMatchers("/my-page/**").hasAnyRole("1", "2")
+                .mvcMatchers("/admin/**").hasRole("2")
+                .mvcMatchers(HttpMethod.POST, "/api/movies", "/api/snacks", "/api/events", "/api/gift-cards", "/api/movie-tickets").hasRole("2")
+                // 그 글의 댓글을 모두 지우는 API(작성자 검사 없음)라 관리자만
+                .mvcMatchers(HttpMethod.DELETE, "/api/free-posts/{freeNumber}/comments").hasRole("2")
+                .mvcMatchers("/community/free-posts/new", "/community/notices/new").hasAnyRole("1", "2")
+                .mvcMatchers("/reservations/**").hasAnyRole("1", "2")
+                .mvcMatchers("/inquiries/**", "/api/inquiries/**").hasAnyRole("1", "2")
                 .anyRequest().permitAll());
 
         // 로그인이 필요할 때: API(/api/**)는 302 대신 401(fetch·ajax가 로그인 HTML을 받지 않게), 그 밖은 로그인 화면으로.
