@@ -28,7 +28,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 @RestController
-@RequestMapping("/movie_resist")
 public class Movie_ticket_resist_RestController {
     @Value("${project.upload.path}")
     private String uploadPath;
@@ -57,7 +56,7 @@ public class Movie_ticket_resist_RestController {
     }
 
 
-    @PostMapping(value = "/movie_ticket_resist",  consumes = "Multipart/form-data")
+    @PostMapping(value = "/api/movie-tickets",  consumes = "Multipart/form-data")
     public ResponseEntity<Movie_ticketVO> movie_ticket_resist(@RequestParam("movie_ticket_name") String movie_ticket_name,
                                                               @RequestParam("movie_ticket_filename") String movie_ticket_filename,
                                                               @RequestParam("movie_ticket_file")MultipartFile movie_ticket_file,
@@ -88,7 +87,7 @@ public class Movie_ticket_resist_RestController {
         }
     }
 
-    @GetMapping("/movie_ticket_resist_list")
+    @GetMapping("/api/movie-tickets")
     public ResponseEntity<ArrayList<Movie_ticketVO_Responses>> movie_ticket_resist_list(Movie_ticketVO vo, Model model){
         ArrayList<Movie_ticketVO> Movie_ticket_list=movie_Image_Service.movie_ticket_resist_list(vo);
         ArrayList<Movie_ticketVO_Responses> movie_ticketVO_Responses_two=new ArrayList<>();
@@ -131,7 +130,7 @@ public class Movie_ticket_resist_RestController {
     return movie_ticket_htmlContent;
     }
 
-    @GetMapping("/movie_ticket_resist_list/files/{filePath}/{movie_ticket_filename}")
+    @GetMapping("/images/movie-tickets/{filePath}/{movie_ticket_filename}")
     public ResponseEntity<Resource> movie_ticket_image(@PathVariable String filePath, @PathVariable String movie_ticket_filename) throws IOException {
 
         Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ movie_ticket_filename);
@@ -147,7 +146,8 @@ public class Movie_ticket_resist_RestController {
 
     }
 
-    @GetMapping("/popcon_store/movie_ticket_resist_list_two")
+    // 상점 화면용 목록(응답 HTML 조각이 메인용과 다르다)
+    @GetMapping(value = "/api/movie-tickets", params = "layout=store")
     public ResponseEntity<ArrayList<Movie_ticketVO_Responses>> movie_ticket_resist_list_two(Movie_ticketVO vo, Model model){
         ArrayList<Movie_ticketVO> movie_ticketVOS=movie_Image_Service.movie_ticketVOS_list(vo);
         ArrayList<Movie_ticketVO_Responses> movie_ticketVO_responses=new ArrayList<>();
@@ -184,21 +184,6 @@ public class Movie_ticket_resist_RestController {
         return movie_ticket_htmlContent;
     }
 
-    @GetMapping("/popcon_store/movie_ticket_resist_list_two/files/{filePath_ticket}/{movie_ticket_filename_array}")
-    public ResponseEntity<Resource> movie_ticket_filename_array(@PathVariable String filePath_ticket, @PathVariable String movie_ticket_filename_array) throws IOException {
-
-        Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath_ticket + "/"+ movie_ticket_filename_array);
-        String fileName = resource.getFilename();
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-
-        MediaType mediaType=MediaType.parseMediaType(mimeType !=null? mimeType:"application/octet-stream\"");
-
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; movie_ticket_filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
-    }
 
 
 

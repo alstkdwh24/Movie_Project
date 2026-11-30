@@ -12,14 +12,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import javax.servlet.http.HttpSession;
 
 @Controller
-@RequestMapping("movie/shops")
+@RequestMapping("/store")
 public class StoreController {
 
     @Autowired
     @Qualifier("shopService")
     public ShopService shopService;
 
-    @GetMapping("/popcorn_store")
+    @GetMapping
     public String movie_store(HttpSession session, Model model,HttpSession session2){
         String roles= (String) session2.getAttribute("roles");
         model.addAttribute("roles",roles);

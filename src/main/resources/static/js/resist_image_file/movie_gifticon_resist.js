@@ -99,7 +99,7 @@ button_submit.onclick=function () {
 
                 $.ajax({
                     type:"POST",
-                    url:"/movie_resist/movie_gift_card_resist",
+                    url:"/api/gift-cards",
                     data:formData,
                     processData:false,
                     contentType:false,

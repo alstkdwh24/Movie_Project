@@ -7,7 +7,7 @@ let movie_image=[];
  let   movie_image_notice=[];
     $.ajax({
         type: "get",
-        url: "/movie_resist/event_list_two",
+        url: "/api/events",
         contentType: "application/json",
         success: function (data) {
             console.log(data); // 전체 데이터 로그
@@ -34,7 +34,7 @@ let movie_image=[];
                     $("#good_movies_title_bottom").append(item.htmlContent); // htmlContent 속성 사용
                     $.ajax({
                         type: "get",
-                        url: `/movie_resist/event_list_two/files/${filePath[index]}/${movie_filename[index]}`,
+                        url: `/images/events/${filePath[index]}/${movie_filename[index]}`,
                         xhrFields: {
                             responseType: "blob" // Blob 형식으로 응답 받기
                         },

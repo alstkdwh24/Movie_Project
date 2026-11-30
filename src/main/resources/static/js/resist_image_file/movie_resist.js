@@ -106,7 +106,7 @@ if(photo.length>0){
 
         $.ajax({
             type: "POST",
-            url: "/movie_resist/upload_ok/movie_resist_two",
+            url: "/api/movies",
             processData: false, // jQuery가 데이터를 처리하지 않도록 설정
             contentType: false, // jQuery가 Content-Type을 설정하지 않도록 설정
             data: formData,

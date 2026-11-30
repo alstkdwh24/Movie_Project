@@ -27,7 +27,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 @RestController
-@RequestMapping("/movie_resist")
 public class Delicious_resist_RestController {
 
     @Value("${project.upload.path}")
@@ -53,7 +52,7 @@ public class Delicious_resist_RestController {
         return filePath;
     }
 
-    @PostMapping(value = "/DeliciousVO_resist", consumes = "Multipart/form-data")
+    @PostMapping(value = "/api/snacks", consumes = "Multipart/form-data")
     public ResponseEntity<DeliciousVO> DeliciousVO_image(@RequestParam("delicious_name") String delicious_name,
                                                          @RequestParam("delicious_filename") String delicious_filename,
                                                          @RequestParam("resist_textarea") String resist_textarea,
@@ -89,7 +88,7 @@ public class Delicious_resist_RestController {
 
     }
 
-    @GetMapping("/DeliciousVO_list")
+    @GetMapping("/api/snacks")
     public ResponseEntity<ArrayList<DeliciousVO_Responses>> DeliciousVO_Responses_two(DeliciousVO vo, Model model) {
         ArrayList<DeliciousVO> deliciousVO_list = movie_Image_Service.deliciousVO_list(vo);
         ArrayList<DeliciousVO_Responses> deliciousVO_Responses_list = new ArrayList<>();
@@ -135,7 +134,7 @@ public class Delicious_resist_RestController {
     }
 
 
-    @GetMapping("/DeliciousVO_list/files/{filePath}/{delicious_filename}")
+    @GetMapping("/images/snacks/{filePath}/{delicious_filename}")
     public ResponseEntity<Resource> delicious_image(@PathVariable String filePath, @PathVariable String delicious_filename) throws IOException {
 
         Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ delicious_filename);
@@ -150,7 +149,8 @@ public class Delicious_resist_RestController {
     }
 
 
-    @GetMapping("/DeliciousVO_list_two")
+    // 상점 화면용 목록(응답 HTML 조각이 메인용과 다르다)
+    @GetMapping(value = "/api/snacks", params = "layout=store")
     public ResponseEntity<ArrayList<DeliciousVO_Responses>> DeliciousVO_Responses_list(DeliciousVO vo, Model model) {
         ArrayList<DeliciousVO> delicious_list = movie_Image_Service.deliciousVO_two_list(vo);
         ArrayList<DeliciousVO_Responses> Delicious_Responses = new ArrayList<>();
@@ -198,62 +198,8 @@ public class Delicious_resist_RestController {
     }
 
 
-    @GetMapping("DeliciousVO_list_three")
-    public ResponseEntity<ArrayList<DeliciousVO_Responses>> DeliciousVO_list_three(DeliciousVO vo, Model model) {
-        ArrayList<DeliciousVO> Delicious_list = movie_Image_Service.deliciousVO_two_list(vo);
-        ArrayList<DeliciousVO_Responses> Delicious_Responses = new ArrayList<>();
-
-        for (DeliciousVO Delicious_list_two : Delicious_list) {
-
-            DeliciousVO_Responses deliciousVO_responses = new DeliciousVO_Responses();
-            deliciousVO_responses.setDelicious_url(Delicious_list_two.getUploadPaths());
-            deliciousVO_responses.setDelicious_number(Delicious_list_two.getDelicious_number());
-            deliciousVO_responses.setDelicious_name(Delicious_list_two.getDelicious_name());
-            deliciousVO_responses.setDelicious_filename(Delicious_list_two.getDelicious_filename());
-            deliciousVO_responses.setFilePath(Delicious_list_two.getFilePath());
-
-            String deliciousVO_response_two_htmlContent = deliciousVO_html_createElement(Delicious_list_two);
-            deliciousVO_responses.setDelicious_htmlContent(deliciousVO_response_two_htmlContent);
-            Delicious_Responses.add(deliciousVO_responses);
-
-            model.addAttribute("deliciousVO_response_two_htmlContent", deliciousVO_response_two_htmlContent);
-        }
-        return ResponseEntity.ok(Delicious_Responses);
 
 
-    }
-
-    @GetMapping("/DeliciousVO_list_two/files/{filePath}/{delicious_filename}")
-    public ResponseEntity<Resource> delicious_image_two(@PathVariable String filePath, @PathVariable String delicious_filename) throws IOException {
-
-        Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ delicious_filename);
-
-//            Path path = Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/" + filePath_two + "/" + gifticon_filename);
-        String fileName=resource.getFilename();
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.valueOf(mimeType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; delicious_filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
-    }
-
-    @GetMapping("/DeliciousVO_list_three/files/{filePath}/{delicious_filename}")
-    public ResponseEntity<Resource> delicious_image_three(@PathVariable String filePath, @PathVariable String delicious_filename) throws IOException {
-
-        Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ delicious_filename);
-        // 파일 이름 가져오기
-        String fileName = resource.getFilename();
-
-        // 확장자 기반으로 MIME 타입 설정
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-        MediaType mediaType = MediaType.parseMediaType(mimeType != null ? mimeType : "application/octet-stream");
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; delicious_filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
-    }
 //코드 보관
 //    @GetMapping("/DeliciousVO_list_three/files/{filePath}/{delicious_filename}")
 //    public ResponseEntity<Resource> delicious_image_three(@PathVariable String filePath, @PathVariable String delicious_filename) throws IOException {

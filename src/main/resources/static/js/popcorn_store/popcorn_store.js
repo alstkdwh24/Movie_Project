@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     $.ajax({
 
         type: "get",
-        url: "/movie_resist/DeliciousVO_list_two",
+        url: "/api/snacks?layout=store",
         contentType: "application/json",
         success: function (data) {
             console.log(data);
@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
                         $("#pakage_store_popcorn").append(item.delicious_htmlContent);
                         $.ajax({
                             type: "get",
-                            url: `/movie_resist/DeliciousVO_list_two/files/${filePath[index]}/${delicious_filename[index]}`,
+                            url: `/images/snacks/${filePath[index]}/${delicious_filename[index]}`,
                             xhrFields: {
                                 responseType: "blob" // Blob 형식으로 응답 받기
                             },
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
     $.ajax({
         type: "get",
-        url: "/movie_resist/DeliciousVO_list_three",
+        url: "/api/snacks?layout=store",
         contentType: "application/json",
         success: function (data) {
             if (Array.isArray(data) && data.length > 0) {
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
                         $.ajax({
                             type: "get",
-                            url: `/movie_resist/DeliciousVO_list_three/files/${filePath[index]}/${delicious_filename[index]}`,
+                            url: `/images/snacks/${filePath[index]}/${delicious_filename[index]}`,
                             xhrFields: {
                                 responseType: "blob"
                             },
@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     let gift_img_two = [];
     $.ajax({
         type: "get",
-        url: "/movie_resist/gifticonVO_Responses_two_list",
+        url: "/api/gift-cards?layout=store",
         contentType: "application/json",
         success: function (data) {
 
@@ -171,7 +171,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
                         $(".card_body_1").append(item.imageUrl);
                         $.ajax({
                             type: "get",
-                            url: `/movie_resist/gifticonVO_Responses_two_list/files/${filePath_two[index]}/${gifticon_filename[index]}`,
+                            url: `/images/gift-cards/${filePath_two[index]}/${gifticon_filename[index]}`,
                             xhrFields: {
                                 responseType: "blob"
                             },
@@ -214,7 +214,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     let ticket_img_two_one=[];
     $.ajax({
         type: "get",
-        url: "/movie_resist/popcon_store/movie_ticket_resist_list_two",
+        url: "/api/movie-tickets?layout=store",
         contentType: "application/json",
         success: function (data) {
             if (Array.isArray(data) && data.length > 0) {
@@ -231,7 +231,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
                         $.ajax({
                             type:"get",
-                            url:`/movie_resist/popcon_store/movie_ticket_resist_list_two/files/${filePath_ticket[index]}/${movie_ticket_filename_array[index]}`,
+                            url:`/images/movie-tickets/${filePath_ticket[index]}/${movie_ticket_filename_array[index]}`,
                             xhrFields: {
                                 responseType: "blob"
                             },

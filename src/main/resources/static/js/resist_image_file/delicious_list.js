@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded",(event) =>{
     let delicious_image=[]
     $.ajax({
         type:"get",
-        url:"/movie_resist/DeliciousVO_list",
+        url:"/api/snacks",
         contentType:"application/json",
         success:function (data) {
 
@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded",(event) =>{
 
                     $.ajax({
                         type:"get",
-                        url:`/movie_resist/DeliciousVO_list/files/${filePath[index]}/${delicious_filename[index]}`,
+                        url:`/images/snacks/${filePath[index]}/${delicious_filename[index]}`,
                         xhrFields: {
                             responseType: "blob" // Blob 형식으로 응답 받기
                         },

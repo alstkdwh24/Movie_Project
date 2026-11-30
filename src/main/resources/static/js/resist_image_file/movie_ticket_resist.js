@@ -95,7 +95,7 @@ button_submit.onclick=function () {
 
             $.ajax({
                 type:"Post",
-                url:"/movie_resist/movie_ticket_resist",
+                url:"/api/movie-tickets",
                 data:formData,
                 processData:false,
                 contentType:false,

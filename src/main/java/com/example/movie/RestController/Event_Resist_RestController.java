@@ -26,7 +26,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 @RestController
-@RequestMapping("/movie_resist")
 public class Event_Resist_RestController {
 
     @Value("${project.upload.path}")
@@ -55,7 +54,7 @@ public class Event_Resist_RestController {
         return filePath;
     }
 
-    @PostMapping(value = "/event_resist", consumes = "Multipart/form-data")
+    @PostMapping(value = "/api/events", consumes = "Multipart/form-data")
     public ResponseEntity<EventVO_Board> eventVOBoardResponseEntity(@RequestParam("event_name") String event_name,
                                                                     @RequestParam("movie_filename") String movie_filename,
                                                                     @RequestParam("resist_textarea") String resist_textarea,
@@ -87,7 +86,7 @@ public class Event_Resist_RestController {
         }
     }
 
-    @GetMapping("/event_list_two")
+    @GetMapping("/api/events")
     public ResponseEntity<ArrayList<ResponseVO>> event_list(EventVO_Board vo, Model model) {
         ArrayList<EventVO_Board> event=movie_Image_Service.get_event_list(vo);
         ArrayList<ResponseVO> Response=new ArrayList<>();
@@ -118,7 +117,7 @@ public class Event_Resist_RestController {
         return html;
     }
 
-    @GetMapping("/event_list_two/files/{filePath}/{movie_filename}")
+    @GetMapping("/images/events/{filePath}/{movie_filename}")
     public ResponseEntity<Resource> event_image_list_saveFile( @PathVariable String filePath,
                                                               @PathVariable String movie_filename) throws IOException {
 //        Path path= Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/"+ filePath + "/"+ movie_filename);
