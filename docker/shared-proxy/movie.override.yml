@@ -1,0 +1,17 @@
+# 이미 다른 프로젝트(ai-office-server)의 proxy가 80·443을 쓰는 서버에서 영화관을 띄울 때 쓰는 덮어쓰기.
+# Movie_Project/.env에 COMPOSE_FILE=docker-compose.yml:docker/shared-proxy/movie.override.yml 을 넣고
+# `docker compose up -d --build db app`으로 띄운다(이 compose의 nginx·certbot은 띄우지 않는다).
+services:
+  app:
+    networks:
+      default: {}
+      # 공유 proxy만 함께 붙는 네트워크. ai-office의 edge·backend 네트워크에는 들어가지 않는다
+      movie-edge:
+        aliases: [movie-app]
+
+networks:
+  movie-edge:
+    # 서버에서 한 번 `docker network create movie-edge`로 만들어 두고 양쪽 compose가 external로 쓴다.
+    # 이 compose가 만들면 `docker compose down` 때 같이 지워져, ai-office proxy가 다시 시작할 때 네트워크를 못 찾고 멈춘다
+    external: true
+    name: movie-edge

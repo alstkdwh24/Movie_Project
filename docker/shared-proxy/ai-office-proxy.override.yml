@@ -1,0 +1,19 @@
+# ai-office-server의 proxy에 영화관(movie.agentcloudllm.me)을 붙이는 덮어쓰기. ai-office 저장소 파일은 고치지 않는다.
+# ai-office-server/.env의 COMPOSE_FILE 끝에 이 파일 경로를 이어 붙인다(경로는 ai-office-server 폴더 기준):
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.vm.yml:../Movie_Project/docker/shared-proxy/ai-office-proxy.override.yml
+# 아래 상대 경로도 ai-office-server 폴더 기준이다. Movie_Project를 다른 곳에 받았다면 MOVIE_DIR로 바꾼다.
+services:
+  proxy:
+    networks:
+      # 기존 edge(고정 IP 172.30.8.10)는 그대로 두고 movie-edge만 더한다
+      movie-edge: {}
+    volumes:
+      # MOVIE_NGINX_MODE=http: 인증서 받기 전, https: 받은 뒤. 인증서 없이 https를 쓰면 proxy가 시작하지 못한다.
+      # templates(ai-office 폴더, 읽기 전용)가 아니라 tmpfs인 conf.d에 완성된 설정으로 붙인다.
+      # templates 안에 붙이면 Docker가 ai-office 폴더에 빈 파일을 만들거나 읽기 전용이라 실패할 수 있다
+      - ${MOVIE_DIR:-../Movie_Project}/docker/shared-proxy/movie-${MOVIE_NGINX_MODE:-http}.conf:/etc/nginx/conf.d/movie.conf:ro
+
+networks:
+  movie-edge:
+    external: true
+    name: movie-edge
