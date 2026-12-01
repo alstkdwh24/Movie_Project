@@ -128,6 +128,18 @@ Windows에서는 `gradlew.bat bootRun`을 실행합니다. 실행 후 `http://lo
 > 테이블 생성 SQL은 저장소에 포함되어 있지 않습니다. `ddl-auto: none`이므로 MySQL에 테이블을 먼저 만들어야 합니다.
 > 배포 순서: ① `docs/sql`의 SQL 실행(이전 버전 코드와도 호환) → ② `portone.*` 설정 → ③ 새 버전 배포 → ④ 포트원 콘솔에 웹훅 주소 `https://<도메인>/payment/webhook` 등록(버전 2024-04-25, 결제 승인·취소 이벤트). SQL 없이 배포하면 예약 조회·취소·결제 확정이 실패합니다.
 
+### Docker로 실행
+
+앱(Spring Boot)과 MySQL 8을 `docker-compose.yml` 하나로 띄웁니다. 설정은 `docker/application.yml`을 컨테이너에 마운트하고, 값은 모두 환경변수로 받습니다.
+
+1. `docker/init/`에 테이블 생성 SQL(`01-schema.sql`)과 시연 데이터(`02-seed.sql`)를 넣습니다([방법](docker/init/README.md)). DB 볼륨이 처음 만들어질 때 한 번만 실행됩니다.
+2. 저장소 루트에 `.env`를 만들고 값을 채웁니다(git에 올리지 않음): `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `PORTONE_API_SECRET`, `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_WEBHOOK_SECRET`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`, 선택으로 `APP_PORT`(기본 8080), `JAVA_TOOL_OPTIONS`(기본 `-Xmx512m`).
+3. 실행합니다.
+   ```bash
+   docker compose up -d --build
+   ```
+   `http://localhost:8080/`로 접속합니다. DB 포트는 밖으로 열지 않고, 업로드 파일은 `uploads` 볼륨에 남습니다.
+
 ### DB 변경 SQL(`docs/sql`)
 
 앱이 시작할 때 DDL을 자동으로 실행하는 도구(Flyway 등)는 쓰지 않습니다. 운영 DB 구조는 사람이 확인하고 직접 바꿉니다.

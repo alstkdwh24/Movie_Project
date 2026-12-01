@@ -1,0 +1,15 @@
+.git
+.gradle
+.idea
+.metadata
+.settings
+.vscode
+.claude
+bin
+build
+logs
+node_modules
+docker
+.env
+.env.*
+*.patch
