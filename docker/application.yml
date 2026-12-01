@@ -1,0 +1,59 @@
+# 컨테이너용 설정. 값은 모두 환경변수(.env)로 받고, 이 파일에는 비밀값을 쓰지 않는다.
+# docker-compose가 /app/config/application.yml로 마운트하면 Spring Boot가 자동으로 읽는다.
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    database-platform: org.hibernate.dialect.MySQL8Dialect
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    cache: true
+    mode: HTML
+    encoding: UTF-8
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+mybatis:
+  mapper-locations: classpath:/templates/movie/mappers/*.xml
+  # Mapper XML이 resultType="DeliciousVO"처럼 짧은 이름을 쓰므로 VO 패키지(하위 포함)를 별칭으로 등록
+  type-aliases-package: com.example.movie.commandVO
+
+project:
+  upload:
+    path: /app/uploads
+
+portone:
+  api-secret: ${PORTONE_API_SECRET:}
+  store-id: ${PORTONE_STORE_ID:}
+  channel-key: ${PORTONE_CHANNEL_KEY:}
+  webhook-secret: ${PORTONE_WEBHOOK_SECRET:}
+
+cloud:
+  aws:
+    credentials:
+      access-Key: ${AWS_ACCESS_KEY}
+      secret-Key: ${AWS_SECRET_KEY}
+    region:
+      static: ${AWS_REGION:ap-northeast-2}
+    s3:
+      bucket: ${AWS_S3_BUCKET}
+    stack:
+      auto: false

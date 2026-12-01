@@ -78,4 +78,12 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // CI(-Pci)에서는 로컬 application.yml·실제 MySQL이 있어야 하는 옛 통합 테스트를 뺀다.
+    // MovieTest는 실제 DB에 데이터를 넣으므로 CI에서 돌리면 안 된다.
+    if (project.hasProperty('ci')) {
+        filter {
+            excludeTestsMatching 'com.example.movie.MovieApplicationTests'
+            excludeTestsMatching 'com.example.movie.MovieTest'
+        }
+    }
 }
