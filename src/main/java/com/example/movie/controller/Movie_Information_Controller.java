@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import javax.servlet.http.HttpSession;
 
 @Controller
-@RequestMapping("movie/information")
+
 public class Movie_Information_Controller {
 
     @Autowired
@@ -21,7 +21,7 @@ public class Movie_Information_Controller {
     public InformationService informationService;
 
 
-    @GetMapping("/movie_information")
+    @GetMapping("/movie-information")
     public String movie_information(HttpSession session, Model model,HttpSession session2){
 
         String roles= (String) session2.getAttribute("roles");

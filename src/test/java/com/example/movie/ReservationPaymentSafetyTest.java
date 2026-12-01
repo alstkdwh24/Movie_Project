@@ -345,9 +345,7 @@ class ReservationPaymentSafetyTest {
     }
 
     private HttpStatus delete(int reservationNumber, String username) {
-        ReservationVO vo = new ReservationVO();
-        vo.setReservation_number(reservationNumber);
-        return HttpStatus.valueOf(reservationApi.reservation_Delete(vo, user(username)).getStatusCode().value());
+        return HttpStatus.valueOf(reservationApi.reservation_Delete(reservationNumber, user(username)).getStatusCode().value());
     }
 
     private HttpStatus complete(String paymentId, String username) {

@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
             $.ajax({
                 type: "get",
-                url: `/movie_resist/files/${filePaths[index]}/${movie_filename_two[index]}/${movietitles[index]}`, // 서버 URL 추가
+                url: `/images/movies/${filePaths[index]}/${movie_filename_two[index]}`, // 서버 URL 추가
                 xhrFields: {
                     responseType: "blob" // Blob 형식으로 응답 받기
                 },

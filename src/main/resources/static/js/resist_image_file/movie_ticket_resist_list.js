@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
     $.ajax({
         type: "Get",
-        url: "/movie_resist/movie_ticket_resist_list",
+        url: "/api/movie-tickets",
         contentType: "application/json",
         success: function (data) {
             console.log(data);
@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
                     $.ajax({
                         type:"get",
-                        url:`/movie_resist/movie_ticket_resist_list/files/${filePath[index]}/${movie_ticket_filename[index]}`,
+                        url:`/images/movie-tickets/${filePath[index]}/${movie_ticket_filename[index]}`,
                         xhrFields:{
                             responseType:"blob"
                         },

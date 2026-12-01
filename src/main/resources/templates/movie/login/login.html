@@ -52,7 +52,7 @@
     <title>JCGX MEMBER LOGIN</title>
 </head>
 <body>
-<form class="over_flow" name="login_form" method="post" action="/">
+<form class="over_flow" name="login_form" method="post" th:action="@{/auth/login}">
 
     <!--소메뉴  div-->
     <div th:replace="movie/sub_menu-fragment/sub_menu_fragment :: article_divs"></div>

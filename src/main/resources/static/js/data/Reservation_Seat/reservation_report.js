@@ -1,5 +1,5 @@
 // 예약 리포트: 예약 취소와 포트원 결제.
-// 결제 확정은 서버(/payment/complete)가 포트원에서 직접 조회해 상태와 금액을 검증한다.
+// 결제 확정은 서버(/api/payments/confirmations)가 포트원에서 직접 조회해 상태와 금액을 검증한다.
 // 포트원 API Secret은 브라우저에 두지 않는다(storeId·channelKey는 공개 식별자).
 (function () {
     const config = document.getElementById("portone-config");
@@ -13,10 +13,8 @@
 
         item.querySelector(".submit").addEventListener("click", async event => {
             event.preventDefault();
-            const response = await fetch("/movie/Reservation/reservation_Delete", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({reservation_number: reservationNumber})
+            const response = await fetch(`/api/me/reservations/${encodeURIComponent(reservationNumber)}`, {
+                method: "DELETE"
             });
             if (response.ok) {
                 item.remove();
@@ -42,7 +40,7 @@
                 return;
             }
 
-            const response = await fetch("/payment/complete", {
+            const response = await fetch("/api/payments/confirmations", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({paymentId: paymentId})

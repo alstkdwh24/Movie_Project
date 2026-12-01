@@ -1,13 +1,11 @@
 document.addEventListener("DOMContentLoaded", (event) => {
-    let username=document.getElementById("user").value;
-    console.log("Username:", username);
+    // 서버가 로그인한 사용자 기준으로 돌려준다(username을 보내지 않는다)
     $.ajax({
         type: "GET",
         contentType: "application/json",
-        url: "/movie/api/account",
-        data: { username: username },
+        url: "/api/me",
         success: function (data) {
-            account(data)
+            account([data])
 
         }
         ,

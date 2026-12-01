@@ -1,10 +1,10 @@
 let movieDataArray = []
 $.ajax({
-    type: "get", url: "/getMovieCategory", success: function (data) {
+    type: "get", url: "/api/movie-categories?level=1", success: function (data) {
         console.log(data);
         movie_category_createtwo(data);
 
-        console.log("/getMovieCategory");
+        console.log("/api/movie-categories?level=1");
 
     }, error: function (err, status) {
         console.log(err, status);
@@ -22,11 +22,11 @@ function movie_category_createtwo(data) {
     }
 
     $.ajax({
-        type: "get", url: "/getMovieCategory2", success: function (data) {
+        type: "get", url: "/api/movie-categories?level=2", success: function (data) {
             console.log(data);
             movie_category_create(data);
 
-            console.log("/getMovieCategory2");
+            console.log("/api/movie-categories?level=2");
 
         }, error: function (err, status) {
             console.log(err, status);
@@ -56,11 +56,11 @@ function movie_category_create(data) {
     }
 
     $.ajax({
-        type: "get", url: "/getMovieCategory3", success: function (data) {
+        type: "get", url: "/api/movie-categories?level=3", success: function (data) {
             console.log(data);
             movie_category_creates(data);
 
-            console.log("/getMovieCategory3");
+            console.log("/api/movie-categories?level=3");
 
         }, error: function (err, status) {
             console.log(err, status);

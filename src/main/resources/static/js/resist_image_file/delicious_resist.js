@@ -102,7 +102,7 @@ button_submit.onclick=function () {
 
             $.ajax({
                 type:"POST",
-                url: "/movie_resist/DeliciousVO_resist",
+                url: "/api/snacks",
                 data: formData,
                 processData:false,
                 contentType: false,

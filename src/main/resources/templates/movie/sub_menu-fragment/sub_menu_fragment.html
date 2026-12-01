@@ -11,28 +11,32 @@
 <div th:fragment="article_divs" class="main_title" id="main_title">
     <div class="big_sub_main">
         <div class="week_title">
-            <div class="bird" id="bird_popcorn" onclick="location.href='/movie/shops/popcorn_store'"><img width="50%"
+            <div class="bird" id="bird_popcorn" onclick="location.href='/store'"><img width="50%"
                                    height="70%"
                                    src="https://img.icons8.com/arcade/64/popcorn.png"
                                    alt="popcorn"/></div>
-            <div class="bird"  id="bird_ticket" onclick="location.href='/movie/Reservation/reservation'"><img
+            <div class="bird"  id="bird_ticket" onclick="location.href='/reservations/new'"><img
                     width="40%" height="60%" src="/css/img/icon/movies.png" alt=""></div>
 
 
         </div>
-        <div class="strong_title" onclick="location.href='/movie/mains'"><h2>JCGX</h2></div>
+        <div class="strong_title" onclick="location.href='/'"><h2>JCGX</h2></div>
         <div class="week_title">
             <div class="good"></div>
             <div class="icons">
 
     <div class="clouds">
        <div class="a_word" id="left">
-           <a th:if="${userSession==null}" onclick="location.href='/movie/login/login'">로그인</a>
-        <a th:if="${userSession!=null}" onclick="location.href='/movie/login/logout'">로그아웃</a></div>
+           <a th:if="${userSession==null}" onclick="location.href='/auth/login'">로그인</a>
+        <!-- 이 조각은 login.html 의 로그인 form 안에 들어가므로 form 을 두지 않는다(중첩 form 이면 로그인 폼이 제출된다).
+             누를 때 body 끝에 POST form 을 만들어 보낸다 -->
+        <button th:if="${userSession!=null}" type="button"
+                onclick="const f=document.createElement('form');f.method='post';f.action='/auth/logout';document.body.appendChild(f);f.submit();"
+                style="background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer">로그아웃</button></div>
 
         <div class="a_word" id="middle"><a th:if="${userSession == null}" id="sub_join">회원가입</a>
-        <a th:if="${userSession !=null}"  onclick="location.href='/movie/user/Mypage'">마이페이지</a></div>
-        <div class="a_word" id="rights">   <a onclick="location.href='/movie/chats/Question'">문의사항</a></div>
+        <a th:if="${userSession !=null}"  onclick="location.href='/my-page'">마이페이지</a></div>
+        <div class="a_word" id="rights">   <a onclick="location.href='/inquiries'">문의사항</a></div>
         </div>
             </div>
         </div>
@@ -51,29 +55,29 @@
         <div th:if="${roles=='ROLE_1'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
-            <div class="plus_menu" onclick="location.href='/movie/Reservation/reservation'">예매</div>
-            <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
-            <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
+            <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
+            <div class="plus_menu" onclick="location.href='/events'">이벤트</div>
+            <div class="plus_menu" onclick="location.href='/store'">스토어</div>
         </div>
         <div th:if="${roles=='ROLE_2'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
-            <div class="plus_menu" onclick="location.href='/movie/Reservation/reservation'">예매</div>
-            <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
-            <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
+            <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
+            <div class="plus_menu" onclick="location.href='/events'">이벤트</div>
+            <div class="plus_menu" onclick="location.href='/store'">스토어</div>
             <div class="plus_menu" id="iPlus_menu" ><!--onclick="movie_modal_resist(event)"-->글등록</div>
 
         </div>
         <div th:if="${roles != 'ROLE_1' && roles != 'ROLE_2'}" class="menu_function">
             <div class="plus_menu" onclick="location.href='https://pedia.watcha.com/ko-KR/'">영화정보</div>
             <div class="plus_menu" ><div class="con">커뮤니티</div></div>
-            <div class="plus_menu" onclick="location.href='/movie/Reservation/reservation'">예매</div>
-            <div class="plus_menu" onclick="location.href='/movie/community/event'">이벤트</div>
-            <div class="plus_menu" onclick="location.href='/movie/shops/popcorn_store'">스토어</div>
+            <div class="plus_menu" onclick="location.href='/reservations/new'">예매</div>
+            <div class="plus_menu" onclick="location.href='/events'">이벤트</div>
+            <div class="plus_menu" onclick="location.href='/store'">스토어</div>
         </div>
         <div class="week_menu_function">
 
-            <div class="small_icon" onclick="location.href='/movie/mains'"><span
+            <div class="small_icon" onclick="location.href='/'"><span
                     class="material-symbols-outlined" id="menus">
 home
 </span></div>

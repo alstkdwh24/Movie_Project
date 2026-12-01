@@ -20,7 +20,7 @@ let joinModal_right=document.getElementById("joinModal_right");
 let realJoin_top_container=document.getElementById("realJoin_top_container")
 
 joinModal_left.onclick=function () {
-    location.href="/movie/login/join"
+    location.href="/auth/signup"
     
 }
 joinModal_right.onclick=function () {

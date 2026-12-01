@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Controller
-@RequestMapping("movie/Reservation")
+@RequestMapping("/reservations")
 public class ReservationController {
 
     @Autowired
@@ -43,7 +43,7 @@ public class ReservationController {
 
 //예약화면
 
-    @GetMapping("/reservation")
+    @GetMapping("/new")
     public String reservations(HttpSession session, Model model, HttpSession session2) {
 
         String roles= (String) session2.getAttribute("roles");
@@ -54,7 +54,7 @@ public class ReservationController {
         return "movie/Reservation/reservation";
     }
 
-    @GetMapping("/reservation_chair")
+    @GetMapping("/seats")
     public String reservation_chair(HttpSession session, Model model, HttpSession session2) {
 
         String roles= (String) session2.getAttribute("roles");
@@ -66,7 +66,7 @@ public class ReservationController {
         return "movie/Reservation/reservation_chair";
     }
 
-    @GetMapping("/reservation_report")
+    @GetMapping
     public String reservation_report(HttpSession session, Model model, Criteria cri, ReservationVO vo, HttpSession session2 ,HttpSession session3) {
         int total = reservationService.getReservation_board(cri);
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
@@ -87,7 +87,7 @@ public class ReservationController {
 
     }
 
-    @GetMapping("/reservation_pay")
+    @GetMapping("/payment")
     public String reservation_pay(HttpSession session, Model model, HttpSession session2) {
 
 
@@ -99,7 +99,7 @@ public class ReservationController {
         return "movie/Reservation/reservation_pay";
     }
 
-    @GetMapping("success_reservation_page")
+    @GetMapping("/complete")
     public String success_reservation_page(HttpSession session, Model model, HttpSession session2) {
 
         String roles= (String) session2.getAttribute("roles");

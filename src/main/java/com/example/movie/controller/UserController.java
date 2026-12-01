@@ -9,10 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import javax.servlet.http.HttpSession;
 
 @Controller
-@RequestMapping("/movie/user")
+@RequestMapping("/my-page")
 public class UserController {
 
-    @GetMapping("Mypage")
+    @GetMapping
     public String Mypage(HttpSession session, Model model,HttpSession session2){
 
         String roles= (String) session2.getAttribute("roles");
@@ -23,7 +23,7 @@ public class UserController {
         return "movie/user/Mypage";
     }
 
-    @GetMapping("/myproduct")
+    @GetMapping("/orders")
     public String myproduct(HttpSession session, Model model, HttpSession session2){
         String roles= (String) session2.getAttribute("roles");
         model.addAttribute("roles",roles);

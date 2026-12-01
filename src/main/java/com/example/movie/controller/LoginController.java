@@ -25,7 +25,7 @@ import java.util.Collections;
 import java.util.List;
 
 @Controller
-@RequestMapping("/movie/login")
+@RequestMapping("/auth")
 public class LoginController {
     @Autowired
     @Qualifier("loginService")
@@ -42,7 +42,7 @@ public class LoginController {
     @Autowired
     private AuthenticationManager authenticationManager;
     //회원가입 화면
-    @GetMapping("/join")
+    @GetMapping("/signup")
     public String join(HttpSession session2 ,Model model) {
         String roles= (String) session2.getAttribute("roles");
         model.addAttribute("roles",roles);
@@ -61,25 +61,7 @@ public class LoginController {
         return "movie/login/login";
     }
 
-    @GetMapping("/LoginTwo")
-    public String Logins(){
-        return "movie/login/LoginTwo";
-    }
-
-
-
-    @GetMapping("/name")
-    public @ResponseBody String an(HttpSession session){
-        String username=(String) session.getAttribute("username");
-
-        if(username!=null){
-            return "세셔은 살아있다.";
-        }else{
-            return "세션살려";
-        }
-    }
-
-    @PostMapping("/Login_form")
+    @PostMapping("/login")
     public String login_login(HttpServletRequest request,
                               HttpSession session,
                               HttpSession session2,
@@ -116,18 +98,16 @@ public class LoginController {
             System.out.println("roless"+ vo.getRoles());
 
             ra.addFlashAttribute("msg", "정상적으로 로그인되었습니다");
-            return "redirect:/movie/mains";
+            return "redirect:/";
         } else {
             ra.addFlashAttribute("msg", "로그인에 실패했습니다.");
-            System.out.println("vo.username :" + username);
-            System.out.println("pw: " + pw);
-            return "redirect:/movie/login/login";
+            return "redirect:/auth/login";
         }
     }
 
 
 //회원가입 요청 
-    @PostMapping("/login_join")
+    @PostMapping("/signup")
     public String login_join(LoginVO vo, RedirectAttributes ra){
         int result =loginService.Login_join(vo);
         if(result ==1){
@@ -138,19 +118,9 @@ public class LoginController {
             ra.addFlashAttribute("msg", "음, 이건 아니에요.");
         }
 
-        return "redirect:/movie/mains";
+        return "redirect:/";
     }
-    @PostMapping("/return_movie_mains")
-    public String return_movie_mains(){
-        return "redirect:/movie/mains";
-    }
-
-    @GetMapping("/logout")
-    public String logout(HttpSession session,HttpSession session2) {
-        session.invalidate(); // 세션 무효화
-        session2.invalidate();
-        return "redirect:/mains"; // 로그아웃 후 홈으로 리다이렉트
-    }
+    // 로그아웃은 Spring Security 필터(POST /auth/logout, MovieConfig)가 처리한다
 
 
 }

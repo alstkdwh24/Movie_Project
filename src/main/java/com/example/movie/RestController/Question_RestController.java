@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.Map;
 @RestController
-@RequestMapping("/movie/chats")
+@RequestMapping("/api/inquiries")
 public class Question_RestController {
 
     @Autowired
@@ -21,14 +21,13 @@ public class Question_RestController {
     private ChatService chatService;
 
 
-    @GetMapping("/question_comment")
-    public ResponseEntity<ArrayList<Q_CommentVO>> question_comment(@RequestParam Integer Q_number){
+    @GetMapping("/{qNumber}/comments")
+    public ResponseEntity<ArrayList<Q_CommentVO>> question_comment(@PathVariable("qNumber") Integer Q_number){
         ArrayList<Q_CommentVO> Q_Comment_List=chatService.question_comment(Q_number);
         return new ResponseEntity<>(Q_Comment_List, HttpStatus.OK);
     }
-    @PostMapping("/Question_count")
-    public ResponseEntity<Integer> Question_count(@RequestBody Map<String, Integer> request) {
-        Integer QNumber = request.get("Q_number");
+    @PostMapping("/{qNumber}/views")
+    public ResponseEntity<Integer> Question_count(@PathVariable("qNumber") Integer QNumber) {
         int Q_number = chatService.Q_count(QNumber);
         if (Q_number == 1) {
             return ResponseEntity.ok(Q_number);
@@ -39,8 +38,9 @@ public class Question_RestController {
 
 
     }
-    @PostMapping("/Question_comment_resist")
-    public ResponseEntity<Q_CommentVO> Question_comment_resist(@RequestBody Q_CommentVO vo){
+    @PostMapping("/{qNumber}/comments")
+    public ResponseEntity<Q_CommentVO> Question_comment_resist(@PathVariable("qNumber") Integer qNumber, @RequestBody Q_CommentVO vo){
+        vo.setQ_number(qNumber); // 댓글을 달 문의 번호는 주소 기준
         int Chat_for=chatService.Question_comment_resist(vo);
 
         if(Chat_for==1){

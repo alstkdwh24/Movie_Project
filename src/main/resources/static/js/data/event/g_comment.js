@@ -8,8 +8,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     $.ajax({
         type: "GET", // 대문자로 변경
         contentType: "application/json", // 대문자로 변경
-        url: "/g_comment", // URL에 슬래시 추가
-        data: {g_number: g_number_two}, // 쿼리 파라미터로 전달
+        url: `/api/notices/${encodeURIComponent(g_number_two)}/comments`,
         success: function (data) {
             create_g_comment(data);
         },
@@ -97,7 +96,7 @@ comment_submit.onclick = function () {
     $.ajax({
         type: "post",
         contentType: "application/JSON",
-        url: "/g_resist",
+        url: `/api/notices/${encodeURIComponent(g_numbers)}/comments`,
         data: JSON.stringify({
             nickname: nickname,
             comment_date: comment_date_two,

@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
     $.ajax({
         type: "get",
-        url: "/movie_resist/movie_gifticon_list",
+        url: "/api/gift-cards",
         contentType: "application/json",
         success: function (data) {
 
@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
                     $.ajax({
                         type: "get",
-                        url: `/movie_resist/movie_gifticon_list/file/${filePath[index]}/${Gifticon_filename[index]}`,
+                        url: `/images/gift-cards/${filePath[index]}/${Gifticon_filename[index]}`,
                         xhrFields: {
                             responseType: "blob" // Blob 형식으로 응답 받기
                         },

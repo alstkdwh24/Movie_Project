@@ -22,16 +22,13 @@ public class RestReservation {
     @Autowired
     @Qualifier("reservationService")
     private ReservationService reservationService;
-    @GetMapping("/Reservation_Seat")
-    public String Reservation_Seat(){
-return null;
-    }
-
-    @PostMapping("/movie/Reservation/reservation_Delete")
-    public ResponseEntity<Void> reservation_Delete(@RequestBody ReservationVO vo, Principal principal){
+    @DeleteMapping("/api/me/reservations/{reservationNumber}")
+    public ResponseEntity<Void> reservation_Delete(@PathVariable("reservationNumber") int reservationNumber, Principal principal){
         if (principal == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
+        ReservationVO vo = new ReservationVO();
+        vo.setReservation_number(reservationNumber);
         // 본인의 결제 전 예약만 지운다. 남의 예약·결제 끝난 예약이면 0건 → 404
         vo.setUsername(principal.getName());
         int deleted = reservationService.reservation_Delete(vo);

@@ -3,8 +3,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
     $.ajax({
         type: "get",
         contentType: "application/json",
-        url: "/movie/chats/question_comment",
-        data: {Q_number: Q_number},
+        url: `/api/inquiries/${encodeURIComponent(Q_number.trim())}/comments`,
         success: function (data) {
             console.log(data)
             // alert("성공하였숩니다.");
@@ -64,7 +63,7 @@ Question_submit.onclick = function () {
     $.ajax({
         type: "POST", // POST 메소드로 설정
         contentType: "application/json",
-        url: "/movie/chats/Question_comment_resist",
+        url: `/api/inquiries/${encodeURIComponent(String(Q_number).trim())}/comments`,
         data: JSON.stringify({
             nickname: nicknames,
             comment_date: comment_date_two,
@@ -74,7 +73,7 @@ Question_submit.onclick = function () {
         }),
         success: function () {
             alert("성공하였습니다");
-            let url = `/movie/chats/Question_detail?Q_number=${encodeURIComponent(Q_number)}`;
+            let url = `/inquiries/${encodeURIComponent(String(Q_number).trim())}`;
             location.href = url; // 페이지 이동
 
         },

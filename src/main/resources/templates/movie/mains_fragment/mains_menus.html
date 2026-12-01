@@ -15,12 +15,12 @@
                 <div class="real_title">
                     <div id="real_title_top">
                         <div class="real_title_top_blank">
-                            <button class="popcorn" onclick="location.href='/movie/shops/popcorn_store'"><img
+                            <button class="popcorn" onclick="location.href='/store'"><img
                                     style=" position:relative; right:10%; width:80%; height:100%"
                                     src="https://img.icons8.com/arcade/64/popcorn.png"
                                     alt="popcorn"/>
                             </button>
-                            <button class="theater" onclick="location.href='/movie/Reservation/reservation'"><img
+                            <button class="theater" onclick="location.href='/reservations/new'"><img
                                     style="position: relative; right: 34%; width:74%; height:90%"
                                     src="/css/img/icon/movies.png" alt=""></button>
 
@@ -30,18 +30,20 @@
                             <div class="real_title_top_blank_loginFQ"></div>
                             <div class="real_title_top_blank_loginFQ">
 
-                                <a th:if="${userSession != null}" class="real_title_top_blank_loginFQ_a"
-                                   onclick="location.href='/movie/login/logout'">로그아웃</a>
+                                <form th:if="${userSession != null}" method="post" action="/auth/logout" style="display:inline; margin:0">
+                                    <button type="submit" class="real_title_top_blank_loginFQ_a"
+                                            style="background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer">로그아웃</button>
+                                </form>
 
                                 <a th:if="${userSession == null}" class="real_title_top_blank_loginFQ_a"
-                                   onclick="location.href='/movie/login/login'">로그인</a>
+                                   onclick="location.href='/auth/login'">로그인</a>
 
                                 <a class="real_title_top_blank_loginFQ_a" th:if="${userSession == null}" id="join_Modal">
-<!--                                   onclick="location.href='/movie/login/join'"-->
+<!--                                   onclick="location.href='/auth/signup'"-->
                                 회원가입</a>
-                                <a class="real_title_top_blank_loginFQ_a" th:if="${userSession != null}" onclick="location.href='/movie/user/Mypage'">마이페이지</a>
+                                <a class="real_title_top_blank_loginFQ_a" th:if="${userSession != null}" onclick="location.href='/my-page'">마이페이지</a>
                                 <a class="real_title_top_blank_loginFQ_a"
-                                   onclick="location.href='/movie/chats/Question'">문의</a>
+                                   onclick="location.href='/inquiries'">문의</a>
                             </div>
                         </div>
                     </div>
@@ -93,14 +95,14 @@
                             <div class="real_title_bottom_two_reservation"><a class="community">커뮤니티
                             </a></div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/Reservation/reservation'">예매
+                                 onclick="location.href='/reservations/new'">예매
                             </div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/community/event'">
+                                 onclick="location.href='/events'">
                                 이벤트
                             </div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/shops/popcorn_store'">스토어
+                                 onclick="location.href='/store'">스토어
                             </div>
                         </div>
 
@@ -111,14 +113,14 @@
                             <div class="real_title_bottom_two_reservation"><a class="community">커뮤니티
                             </a></div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/Reservation/reservation'">예매
+                                 onclick="location.href='/reservations/new'">예매
                             </div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/community/event'">
+                                 onclick="location.href='/events'">
                                 이벤트
                             </div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/shops/popcorn_store'">스토어
+                                 onclick="location.href='/store'">스토어
                             </div>
                             <div class="real_title_bottom_two_reservation" onclick="movie_modal_resist(event)">글등록
                             </div>
@@ -132,19 +134,19 @@
                             <div class="real_title_bottom_two_reservation"><a class="community">커뮤니티
                             </a></div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/Reservation/reservation'">예매
+                                 onclick="location.href='/reservations/new'">예매
                             </div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/community/event'">
+                                 onclick="location.href='/events'">
                                 이벤트
                             </div>
                             <div class="real_title_bottom_two_reservation"
-                                 onclick="location.href='/movie/shops/popcorn_store'">스토어
+                                 onclick="location.href='/store'">스토어
                             </div>
                         </div>
                         <div class="real_title_bottom_blacks">
                             <div class="real_title_bottom_blacks_arr">
-                                <div class="real_title_bottom_blacks_a" onclick="location.href='/movie/mains'"><span
+                                <div class="real_title_bottom_blacks_a" onclick="location.href='/'"><span
                                         class="material-symbols-outlined" id="menus">
 home
 </span></div>

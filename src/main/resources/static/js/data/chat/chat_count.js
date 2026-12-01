@@ -10,13 +10,10 @@ gallery_blank_mini2.forEach(function (gallery_blank_mini2_24){
 
         $.ajax({
             type:"POST",
-            url:"/movie/chats/Question_count",
-
-            contentType:"application/json",
-            data:JSON.stringify({Q_number:QNumber}),
+            url:`/api/inquiries/${encodeURIComponent(QNumber)}/views`,
             success:function (){
                 // alert("성공하였습니다.")
-                location.href=`/movie/chats/Question_detail?Q_number=${QNumber}`
+                location.href=`/inquiries/${encodeURIComponent(QNumber)}`
             },
             error: function(xhr, status, error) {
                 alert("오류가 발생하였습니다.");

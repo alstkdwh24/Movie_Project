@@ -8,11 +8,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import javax.servlet.http.HttpSession;
 
 @Controller
-@RequestMapping("/movie/write_resist")
+@RequestMapping("/admin")
 public class WriterController {
 
 
-    @GetMapping("/event_resist")
+    @GetMapping("/events/new")
     public String event_resist(HttpSession session2, Model model) {
         String roles = (String) session2.getAttribute("roles");
         model.addAttribute("roles", roles);
@@ -21,7 +21,7 @@ public class WriterController {
         return "movie/write_resist/event_resist";
     }
 
-    @GetMapping("/movie_resist")
+    @GetMapping("/movies/new")
     public String movie_resist(HttpSession session2, Model model) {
         String roles = (String) session2.getAttribute("roles");
         model.addAttribute("roles", roles);
@@ -29,7 +29,7 @@ public class WriterController {
         return "movie/write_resist/movie_resist";
     }
 
-    @GetMapping("/movie_ticket_resist")
+    @GetMapping("/movie-tickets/new")
     public String popcorn_resist(HttpSession session2, Model model) {
         String roles = (String) session2.getAttribute("roles");
         model.addAttribute("roles", roles);
@@ -37,7 +37,7 @@ public class WriterController {
         return "movie/write_resist/movie_ticket_resist";
     }
 
-    @GetMapping("/delicious_resist")
+    @GetMapping("/snacks/new")
     public String delicious_resist(HttpSession session2, Model model){
         String roles = (String) session2.getAttribute("roles");
         model.addAttribute("roles", roles);
@@ -45,7 +45,7 @@ public class WriterController {
         return "movie/write_resist/delicious_resist";
     }
 
-    @GetMapping("/movie_gift_card_resist")
+    @GetMapping("/gift-cards/new")
     public String movie_gift_card_resist(HttpSession session2, Model model){
         String roles = (String) session2.getAttribute("roles");
         model.addAttribute("roles", roles);

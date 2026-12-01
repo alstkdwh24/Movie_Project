@@ -2,7 +2,6 @@ let correction=document.querySelector(".corrections");
 
 correction.onclick=function (e){
 
-    let username=document.getElementById("username").value;
     let namena=document.getElementById("namena").value;
     let nickname=document.getElementById("nickname").value;
     let phone=document.getElementById("phone").value;
@@ -13,7 +12,7 @@ correction.onclick=function (e){
     console.log(nickname);
     $.ajax({
         type:"PUT",
-        url:"/movie/api/modify/" + username,
+        url:"/api/me",
         contentType: "application/json",
         data:JSON.stringify({
             namena:namena,

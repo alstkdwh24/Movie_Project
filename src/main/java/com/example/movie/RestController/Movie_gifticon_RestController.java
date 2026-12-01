@@ -27,7 +27,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 @RestController
-@RequestMapping("/movie_resist")
 public class Movie_gifticon_RestController {
 
     @Value("${project.upload.path}")
@@ -56,7 +55,7 @@ public class Movie_gifticon_RestController {
         return filePath;
     }
 
-    @PostMapping(value = "/movie_gift_card_resist", consumes = "Multipart/form-data")
+    @PostMapping(value = "/api/gift-cards", consumes = "Multipart/form-data")
     public ResponseEntity<Movie_gifticonVO> movie_gifticonVO(@RequestParam("Gifticon_name") String Gifticon_name,
                                                              @RequestParam("Gifticon_filename") String Gifticon_filename,
                                                              @RequestParam("resist_textarea") String resist_textarea,
@@ -89,7 +88,7 @@ public class Movie_gifticon_RestController {
 
     }
 
-    @GetMapping("/movie_gifticon_list")
+    @GetMapping("/api/gift-cards")
     public ResponseEntity<ArrayList<Movie_gifticonVO_Responses>> movie_gifticon(Movie_gifticonVO vo, Movie_gifticonVO_Responses responses, Model model){
         ArrayList<Movie_gifticonVO> Gifticon_resist=movie_Image_Service.gifticon_select(vo);
         ArrayList<Movie_gifticonVO_Responses> Gifticon_Response=new ArrayList<>();
@@ -130,7 +129,7 @@ public class Movie_gifticon_RestController {
     }
 
 
-    @GetMapping("/movie_gifticon_list/file/{filePath}/{Gifticon_filename}")
+    @GetMapping("/images/gift-cards/{filePath}/{Gifticon_filename}")
     public ResponseEntity<Resource> gifticon_img(@PathVariable String filePath, @PathVariable String Gifticon_filename) throws IOException {
 
         String path = "classpath:/static/css/uploadImage/files/" + filePath + "/" + Gifticon_filename;
@@ -149,7 +148,8 @@ public class Movie_gifticon_RestController {
 
     }
 
-    @GetMapping("/gifticonVO_Responses_two_list")
+    // 상점 화면용 목록(응답 HTML 조각이 메인용과 다르다)
+    @GetMapping(value = "/api/gift-cards", params = "layout=store")
     public ResponseEntity<ArrayList<Movie_gifticonVO_Responses>> gifticonVO_Responses_two(Movie_gifticonVO vo, Model model){
         ArrayList<Movie_gifticonVO> Movie_gifticon_list=movie_Image_Service.Movie_gifticon_list(vo);
         ArrayList<Movie_gifticonVO_Responses> Movie_gifticonVO_Responses_list = new ArrayList<>();
@@ -186,24 +186,5 @@ public class Movie_gifticon_RestController {
             return GifticonHtml;
         }
 
-        @GetMapping("/gifticonVO_Responses_two_list/files/{filePath_two}/{gifticon_filename}")
-        public ResponseEntity<Resource> gifticonVO_Resource(@PathVariable String filePath_two, @PathVariable String gifticon_filename) throws IOException {
-            String path = "classpath:/static/css/uploadImage/files/" + filePath_two + "/" + gifticon_filename;
-
-//            Path path = Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/" + filePath_two + "/" + gifticon_filename);
-            Resource resource= resourceLoader.getResource(path);
-            // 파일 이름 가져오기
-            String fileName = resource.getFilename();
-
-            // 확장자 기반으로 MIME 타입 설정
-            String mimeType = URLConnection.guessContentTypeFromName(fileName);
-//            MediaType mediaType = MediaType.parseMediaType(mimeType != null ? mimeType : "application/octet-stream");
-
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(mimeType))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; delicious_filename=\"" + resource.getFilename() + "\"")
-                    .body(resource);
-
-        }
 
 }

@@ -29,7 +29,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/movie_resist")
 public class Movie_Resist_RestController {
 
     @Value("${project.upload.path}")
@@ -56,7 +55,7 @@ public class Movie_Resist_RestController {
     }
 
 
-    @PostMapping(value = "/upload_ok/movie_resist_two", consumes = "Multipart/form-data")
+    @PostMapping(value = "/api/movies", consumes = "Multipart/form-data")
     public ResponseEntity<MovieVO> movie_resist_two(@RequestParam("movie_title") String movie_title,
                                                     @RequestParam("file") MultipartFile movie_resist_file
             , @RequestParam("movie_textarea") String movie_textarea,
@@ -96,9 +95,9 @@ public class Movie_Resist_RestController {
 
 
 
-    @GetMapping("/files/{filePaths}/{movie_filename_two}/{movietitles}")
+    @GetMapping("/images/movies/{filePaths}/{movie_filename_two}")
     @ResponseBody
-    public ResponseEntity<Resource> serveFile(@PathVariable String filePaths, @PathVariable String movie_filename_two, @PathVariable String movietitles) {
+    public ResponseEntity<Resource> serveFile(@PathVariable String filePaths, @PathVariable String movie_filename_two) {
         System.out.println("finalFilename_one"+ filePath);
         try {
 //            Path path = Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/" + filePaths + "/" + movie_filename_two);

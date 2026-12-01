@@ -27,14 +27,14 @@ public class Event_Board_RestController {
 
     //자유 게시판 댓글 기능
 
-    @GetMapping("/get_comment")
-    public ResponseEntity<ArrayList<EventVO>> get_comment(@RequestParam Integer free_number) {
+    @GetMapping("/api/free-posts/{freeNumber}/comments")
+    public ResponseEntity<ArrayList<EventVO>> get_comment(@PathVariable("freeNumber") Integer free_number) {
         ArrayList<EventVO> comments = eventService.get_comment(free_number);
         return new ResponseEntity<>(comments, HttpStatus.OK);
     }
 
-    @GetMapping("/g_comment")
-    public ResponseEntity<ArrayList<G_CommentVO>> G_Comment(@RequestParam Integer g_number){
+    @GetMapping("/api/notices/{gNumber}/comments")
+    public ResponseEntity<ArrayList<G_CommentVO>> G_Comment(@PathVariable("gNumber") Integer g_number){
         ArrayList<G_CommentVO> vo=eventService.G_comment_show(g_number);
         return new ResponseEntity<>(vo,HttpStatus.OK);
     }
@@ -43,9 +43,8 @@ public class Event_Board_RestController {
 
 
 //공지사항 조회수 기능
-    @PostMapping("/movie/community/g_board_count")
-    public ResponseEntity<Integer> g_board_count(@RequestBody Map<String, Integer> request) {
-        Integer gNumber = request.get("g_number");
+    @PostMapping("/api/notices/{gNumber}/views")
+    public ResponseEntity<Integer> g_board_count(@PathVariable("gNumber") Integer gNumber) {
         int g_board_count = eventService.g_board_count(gNumber);
 
         return ResponseEntity.ok(g_board_count);
@@ -55,8 +54,9 @@ public class Event_Board_RestController {
 
 
     //자유게시판 댓글 쓰기 기능
-    @PostMapping("/free_board_comments")
-    public ResponseEntity<EventVO> Post_comment(@RequestBody EventVO vo) {
+    @PostMapping("/api/free-posts/{freeNumber}/comments")
+    public ResponseEntity<EventVO> Post_comment(@PathVariable("freeNumber") Integer freeNumber, @RequestBody EventVO vo) {
+        vo.setFree_number(freeNumber); // 댓글을 달 글 번호는 주소 기준
         int savecomment = eventService.Post_comment(vo);
         if (savecomment == 1) {
             return new ResponseEntity<>(vo, HttpStatus.CREATED);
@@ -65,8 +65,9 @@ public class Event_Board_RestController {
         }
     }
 
-    @PostMapping("/g_resist")
-    public ResponseEntity<G_CommentVO>G_Comment(@RequestBody G_CommentVO vo){
+    @PostMapping("/api/notices/{gNumber}/comments")
+    public ResponseEntity<G_CommentVO>G_Comment(@PathVariable("gNumber") Integer gNumber, @RequestBody G_CommentVO vo){
+        vo.setG_number(gNumber); // 댓글을 달 글 번호는 주소 기준
         int G_number=eventService.G_Comment(vo);
         if(G_number==1){
             return new ResponseEntity<>(vo, HttpStatus.CREATED);

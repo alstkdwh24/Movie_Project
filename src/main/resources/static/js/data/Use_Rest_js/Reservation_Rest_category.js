@@ -1,6 +1,6 @@
 $.ajax({
     type: "get",
-    url: "/getMovieCategory",
+    url: "/api/movie-categories?level=1",
     success: function (data) {
         movie_category_create_two(data);
 
@@ -87,7 +87,8 @@ function movie_category_create_two(data) {
 
                 $.ajax({
                     type: "get",
-                    url: "/getMovieCategoryChild/" + set.group_id + "/" + set.movie_category_lv + "/" + set.movie_detail_lv,
+                    url: "/api/movie-categories/" + encodeURIComponent(set.group_id) + "/children",
+                    data: {parentLevel: set.movie_category_lv, detailParentLevel: set.movie_detail_lv},
                     success: function (data) {
                         console.log(data);
                         movie_category_create(data)
@@ -152,7 +153,8 @@ function movie_category_create(data) {
 
                 $.ajax({
                     type: "get",
-                    url: "/getMovieCategoryChild/" + set.group_id + "/" + set.movie_category_lv + "/" + set.movie_detail_lv,
+                    url: "/api/movie-categories/" + encodeURIComponent(set.group_id) + "/children",
+                    data: {parentLevel: set.movie_category_lv, detailParentLevel: set.movie_detail_lv},
                     success: function (data) {
                         console.log(data);
                         movie_category_creates(data)

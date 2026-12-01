@@ -142,7 +142,7 @@
             <div id="botton_buttom">
                 <div id="buttom_two" th:if="${vo.username} == ${userSession.username}">
                     <button id="talk_button_update_two"
-                            th:onclick="|location.href='@{/movie/community/free_board_writer_update(free_number=${vo.free_number})}'|">
+                            th:onclick="|location.href='@{/community/free-posts/{id}/edit(id=${vo.free_number})}'|">
                         수정
                     </button>
                     <button id="talk_button_cancel_two">삭제</button>
