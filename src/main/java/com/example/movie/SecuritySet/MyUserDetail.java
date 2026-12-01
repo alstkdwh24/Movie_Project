@@ -8,6 +8,7 @@
     import java.util.ArrayList;
     import java.util.Collection;
     import java.util.List;
+    import java.util.Objects;
 
     public class MyUserDetail implements UserDetails {
 
@@ -62,5 +63,23 @@
         @Override
         public boolean isEnabled() {
             return true;
+        }
+
+        // SessionRegistry 가 principal 을 Map 키로 써서 같은 사용자의 세션을 모은다.
+        // 로그인마다 새 객체가 만들어지므로 username 으로 같다고 봐야 maximumSessions(1) 이 동작한다.
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof MyUserDetail)) {
+                return false;
+            }
+            return Objects.equals(getUsername(), ((MyUserDetail) o).getUsername());
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(getUsername());
         }
     }

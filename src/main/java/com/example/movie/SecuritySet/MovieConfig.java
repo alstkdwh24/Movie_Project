@@ -151,10 +151,12 @@ public class MovieConfig implements WebMvcConfigurer {
     public SessionRegistry sessionRegistry() {
         return new SessionRegistryImpl();
     }
-//    @Bean
-//    public HttpSessionEventPublisher httpSessionEventPublisher() {
-//        return new HttpSessionEventPublisher();
-//    }
+    // 세션 생성·만료·ID 변경을 SessionRegistry 에 알린다. 없으면 만료된 세션이 레지스트리에 남는다
+    // (스프링 부트가 HttpSessionListener 빈을 서블릿 리스너로 등록한다)
+    @Bean
+    public HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
+    }
 
     /** 필터에서 리다이렉트할 때도 컨트롤러의 addFlashAttribute("msg") 처럼 다음 화면에 한 번만 메시지를 보인다 */
     private static void redirectWithMessage(HttpServletRequest request, HttpServletResponse response,

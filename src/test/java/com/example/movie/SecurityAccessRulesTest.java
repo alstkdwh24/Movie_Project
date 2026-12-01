@@ -30,6 +30,7 @@ import com.example.movie.commandVO.MainsVO.MovieVO;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -82,6 +83,8 @@ class SecurityAccessRulesTest {
     ChatService chatService;
     @MockBean
     UserDetailsService userDetailsService;
+    @Autowired
+    SessionRegistry sessionRegistry;
     @MockBean
     JpaMetamodelMappingContext jpaMetamodelMappingContext; // @EnableJpaAuditing 때문에 필요
 
@@ -325,6 +328,41 @@ class SecurityAccessRulesTest {
         verify(eventService).G_Comment(saved.capture());
         assertThat(saved.getValue().getUsername()).isEqualTo("alice");
         assertThat(saved.getValue().getNickname()).isNull(); // 매퍼가 회원 정보에서 채운다
+    }
+
+    // (g-1) 동시 로그인 1곳: 같은 사용자가 다른 곳에서 로그인하면 먼저 로그인한 세션이 만료된다.
+    // 로그인마다 새 MyUserDetail 이 만들어지는 실제 흐름처럼 매번 새 객체를 돌려준다(equals/hashCode 가 username 기준이어야 묶인다)
+    @Test
+    void login_twice_firstSessionExpired() throws Exception {
+        String encoded = new BCryptPasswordEncoder().encode("pw1");
+        when(userDetailsService.loadUserByUsername("alice")).thenAnswer(inv -> {
+            LoginVO member = new LoginVO();
+            member.setUsername("alice");
+            member.setPw(encoded);
+            member.setRoles("ROLE_1");
+            return new MyUserDetail(member);
+        });
+
+        MockHttpSession first = (MockHttpSession) mvc.perform(post("/auth/login").session(new MockHttpSession())
+                        .param("username", "alice").param("pw", "pw1"))
+                .andExpect(redirectedUrl("/")).andReturn().getRequest().getSession(false);
+        MockHttpSession second = (MockHttpSession) mvc.perform(post("/auth/login").session(new MockHttpSession())
+                        .param("username", "alice").param("pw", "pw1"))
+                .andExpect(redirectedUrl("/")).andReturn().getRequest().getSession(false);
+
+        assertThat(sessionRegistry.getSessionInformation(first.getId()).isExpired()).isTrue();
+        assertThat(sessionRegistry.getSessionInformation(second.getId()).isExpired()).isFalse();
+        // 먼저 로그인한 쪽의 다음 요청은 만료 처리 후 로그인 화면으로 보낸다(나중 쪽은 그대로 화면을 받는다)
+        mvc.perform(get("/my-page").session(first)).andExpect(redirectedUrl("/auth/login"));
+        assertThat(first.isInvalid()).isTrue();
+        mvc.perform(get("/auth/login").session(second)).andExpect(status().isOk());
+    }
+
+    @Test
+    void myUserDetail_sameUsername_equal() {
+        UserDetails a = memberDetails("alice");
+        assertThat(a).isEqualTo(memberDetails("alice")).hasSameHashCodeAs(memberDetails("alice"));
+        assertThat(a).isNotEqualTo(memberDetails("bob"));
     }
 
     // (g) 로그인: 처리 경로는 POST /auth/login(필터) 하나, 인증 직후 세션 ID 가 바뀐다
