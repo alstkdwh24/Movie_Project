@@ -2,6 +2,7 @@ package com.example.movie.SecuritySet;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.web.servlet.server.CookieSameSiteSupplier;
 import org.springframework.boot.web.servlet.server.Session;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -166,6 +167,13 @@ public class MovieConfig implements WebMvcConfigurer {
     @Bean
     public HttpSessionEventPublisher httpSessionEventPublisher() {
         return new HttpSessionEventPublisher();
+    }
+
+    // CSRF를 꺼 두었으므로(기존 설정) 세션 쿠키를 SameSite=Lax로 보내 다른 사이트의 POST(예: 결제 취소)에 쿠키가 붙지 않게 한다.
+    // 브라우저 기본값에 기대지 않으려고 서버에서 명시한다
+    @Bean
+    public CookieSameSiteSupplier sessionCookieSameSite() {
+        return CookieSameSiteSupplier.ofLax().whenHasName("JSESSIONID");
     }
 
     /** 필터에서 리다이렉트할 때도 컨트롤러의 addFlashAttribute("msg") 처럼 다음 화면에 한 번만 메시지를 보인다 */
