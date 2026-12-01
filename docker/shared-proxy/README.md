@@ -31,9 +31,12 @@ APP_PORT=18080
 ```
 ```bash
 docker network create movie-edge              # 처음 한 번만. 두 compose 어느 쪽도 소유하지 않게 따로 만든다
-docker compose up -d --build db app
+docker compose pull app                       # CI가 Docker Hub에 올린 arm64 이미지(alstkdwh24/movie-app)를 받는다. 서버에서 빌드하지 않는다
+docker compose up -d --no-build db app
 curl -I http://127.0.0.1:18080/auth/login     # 200이면 정상
 ```
+새 버전 배포: master에 머지되면 CI가 이미지를 올리므로 서버에서 `docker compose pull app && docker compose up -d --no-build app`.
+되돌리기: `.env`에 `APP_TAG=<이전 커밋 SHA>`를 넣고 같은 명령을 실행합니다.
 
 ### 2. ai-office proxy에 붙이기 (HTTP)
 `~/ai-office-server/.env`의 `COMPOSE_FILE` 끝에 덮어쓰기를 이어 붙이고 모드를 정합니다.

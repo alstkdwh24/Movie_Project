@@ -140,6 +140,8 @@ nginx, 앱(Spring Boot), MySQL 8을 `docker-compose.yml` 하나로 띄웁니다.
    ```
    `http://localhost/`(nginx)로 접속합니다. 앱 포트 8080은 서버 안(127.0.0.1)에서만, DB 포트는 열지 않고, 업로드 파일은 `uploads` 볼륨에 남습니다.
 
+서버에서는 빌드하지 않습니다. master에 머지되면 GitHub Actions가 arm64 이미지를 Docker Hub(`alstkdwh24/movie-app:latest`, `:<커밋 SHA>`)에 올리고, 서버는 `docker compose pull app` 후 `up -d --no-build`로 받습니다(저장소 Secrets에 `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` 필요).
+
 도메인과 HTTPS(Let's Encrypt)를 붙여 OCI 무료 서버에 올리는 순서는 [docker/nginx/README.md](docker/nginx/README.md)에 있습니다.
 
 ### DB 변경 SQL(`docs/sql`)
