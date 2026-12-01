@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.ArrayList;
+import java.util.Set;
 
 @Slf4j
 @RestController
@@ -30,6 +31,10 @@ public class RestPaymentController {
 
     @Autowired
     private PortOneWebhookVerifier webhookVerifier;
+
+    // 포트원 V2 웹훅(2024-04-25) 취소 이벤트. 비동기 취소 요청(Transaction.CancelPending)은 아직 취소 전이라 받지 않는다
+    // https://developers.portone.io/opi/ko/integration/webhook/readme-v2 (2026-12-01 확인)
+    private static final Set<String> CANCEL_WEBHOOK_TYPES = Set.of("Transaction.Cancelled", "Transaction.PartialCancelled");
 
     private static final int MAX_WEBHOOK_BODY_BYTES = 64 * 1024; // 포트원 웹훅 본문은 수백 바이트
 
@@ -92,8 +97,23 @@ public class RestPaymentController {
             return ResponseEntity.badRequest().build();
         }
         String paymentId = message.path("data").path("paymentId").asText("");
+        String type = message.path("type").asText();
+        // 취소 웹훅: 관리자 콘솔 취소나, 고객 취소 후 DB 반영 전에 서버가 멈춘 경우에도 예약·결제를 CANCELLED로 맞춘다.
+        // 예전 결제(rsv- 형식이 아님)도 콘솔에서 취소될 수 있어 형식만 확인한다(포트원 경로에 들어가는 값)
+        if (CANCEL_WEBHOOK_TYPES.contains(type)) {
+            if (!paymentId.matches("[A-Za-z0-9_-]{1,64}")) {
+                return ResponseEntity.ok().build();
+            }
+            try {
+                reservationService.handleCancelledWebhook(paymentId);
+            } catch (RestClientException | IllegalStateException e) {
+                log.error("취소 웹훅 처리 중 포트원 조회 실패 paymentId={}", paymentId, e);
+                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+            }
+            return ResponseEntity.ok().build();
+        }
         // 모르는 type, 다른 결제 이벤트, 이 서버가 만들지 않은 결제는 무시한다(문서: 모르는 type은 오류 없이 무시)
-        if (!"Transaction.Paid".equals(message.path("type").asText()) || !ReservationService.isServerPaymentId(paymentId)) {
+        if (!"Transaction.Paid".equals(type) || !ReservationService.isServerPaymentId(paymentId)) {
             return ResponseEntity.ok().build();
         }
 

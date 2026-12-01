@@ -34,6 +34,12 @@ public interface ReservationMapper {
     int countPaymentRecords(@Param("paymentId") String paymentId);
     ReservationVO findPendingByPaymentId(@Param("paymentId") String paymentId);
     int countPaidForUser(@Param("username") String username, @Param("paymentId") String paymentId);
+    ReservationVO findReservationForUser(@Param("reservation_number") Integer reservationNumber, @Param("username") String username);
+    int claimCancel(@Param("reservation_number") Integer reservationNumber, @Param("username") String username,
+                    @Param("staleMinutes") int staleMinutes);
+    int finishCancel(@Param("reservation_number") Integer reservationNumber, @Param("status") String status);
+    int markReservationCancelledByPaymentId(@Param("paymentId") String paymentId);
+    int markPaymentCancelled(@Param("paymentId") String paymentId);
 
     int paymentVO(PaymentVO vo);
 

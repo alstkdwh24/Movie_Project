@@ -27,6 +27,9 @@ public class ReservationServiceImpl implements ReservationService{
     @Autowired
     private TransactionTemplate transactionTemplate;
 
+    // 선점(CANCELLING 등) 뒤 서버가 죽어 남은 행을 다시 잡을 수 있게 되는 시간. 포트원 타임아웃(연결 3초+읽기 5초)보다 충분히 길게
+    static final int STALE_CLAIM_MINUTES = 5;
+
     @Override
     public ArrayList<CategoryVO> getMovieCategory() {
         return reservationMapper.getMovieCategory();
@@ -152,6 +155,79 @@ public class ReservationServiceImpl implements ReservationService{
             }
         }
         return new ExpiryResult(confirmed, released, refunded, skipped);
+    }
+
+    @Override
+    public CancelResult cancelPaidReservation(String username, int reservationNumber) {
+        ReservationVO reservation = reservationMapper.findReservationForUser(reservationNumber, username);
+        if (reservation == null) {
+            return CancelResult.NOT_FOUND;
+        }
+        // 조건부 UPDATE로 먼저 선점한다. 같은 요청이 동시에 와도 1건만 1을 받아 포트원 취소를 부른다
+        if (reservationMapper.claimCancel(reservationNumber, username, STALE_CLAIM_MINUTES) != 1) {
+            return switch (reservation.getStatus()) {
+                case "CANCELLED" -> CancelResult.ALREADY_CANCELLED;
+                case "PENDING", "EXPIRING" -> CancelResult.NOT_PAID;
+                default -> CancelResult.IN_PROGRESS;  // CANCELLING, 또는 읽은 뒤 다른 요청이 선점
+            };
+        }
+
+        // 포트원 호출은 트랜잭션 밖에서 한다(응답을 기다리는 동안 DB 커넥션·행 잠금을 잡지 않도록)
+        if (!cancelAtPortOne(reservation.getPaymentId(), "고객 요청 취소")) {
+            reservationMapper.finishCancel(reservationNumber, "REFUND_FAILED");
+            return CancelResult.REFUND_FAILED;
+        }
+        transactionTemplate.executeWithoutResult(status -> {
+            reservationMapper.finishCancel(reservationNumber, "CANCELLED");
+            reservationMapper.markPaymentCancelled(reservation.getPaymentId());
+        });
+        log.info("결제 후 예약 취소 reservation_number={} paymentId={}", reservationNumber, reservation.getPaymentId());
+        return CancelResult.CANCELLED;
+    }
+
+    @Override
+    public void handleCancelledWebhook(String paymentId) {
+        PortOnePayment payment = portOneClient.getPayment(paymentId);
+        if (payment == null || !payment.isCancelled()) {
+            if (payment != null && "PARTIAL_CANCELLED".equals(payment.status())) {
+                // 이 서버는 전액 취소만 한다. 부분 취소는 좌석을 풀지 말지 사람이 정해야 해서 상태를 바꾸지 않는다
+                log.warn("부분 취소된 결제, 운영자 확인 필요 paymentId={}", paymentId);
+            }
+            return;
+        }
+        transactionTemplate.executeWithoutResult(status -> applyCancelled(paymentId));
+    }
+
+    /** 포트원에서 취소가 확인된 결제를 DB에 반영한다. 조건부 UPDATE라 몇 번 불려도 결과가 같다 */
+    private void applyCancelled(String paymentId) {
+        int reservations = reservationMapper.markReservationCancelledByPaymentId(paymentId);
+        int payments = reservationMapper.markPaymentCancelled(paymentId);
+        if (reservations + payments > 0) {
+            log.info("포트원 취소 반영 paymentId={} 예약 {}건 결제 {}건", paymentId, reservations, payments);
+        }
+    }
+
+    /**
+     * 포트원 전액 취소. 실패하면 결제를 다시 조회해 이미 취소된 상태면 성공으로 본다
+     * (오래된 선점을 다시 잡았거나 타임아웃 뒤 실제로는 취소된 경우, 취소가 두 번 기록되지 않게).
+     */
+    private boolean cancelAtPortOne(String paymentId, String reason) {
+        try {
+            portOneClient.cancelPayment(paymentId, reason);
+            return true;
+        } catch (RuntimeException e) {
+            try {
+                PortOnePayment payment = portOneClient.getPayment(paymentId);
+                if (payment != null && payment.isCancelled()) {
+                    log.info("포트원 취소 응답은 실패였지만 이미 취소된 결제 paymentId={}", paymentId);
+                    return true;
+                }
+            } catch (RuntimeException checkError) {
+                e.addSuppressed(checkError);
+            }
+            log.error("포트원 결제 취소 실패, 다시 시도하거나 수동 환불 필요 paymentId={} 사유={}", paymentId, reason, e);
+            return false;
+        }
     }
 
     private PaymentCompleteResult confirmInTransaction(String username, String paymentId, ReservationVO reservation) {

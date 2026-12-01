@@ -75,5 +75,10 @@ public class PortOneClient {
         public boolean isPaid() {
             return "PAID".equals(status);
         }
+
+        /** 완전 취소. 부분 취소(PARTIAL_CANCELLED)는 아니다 */
+        public boolean isCancelled() {
+            return "CANCELLED".equals(status);
+        }
     }
 }

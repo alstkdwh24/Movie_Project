@@ -42,6 +42,15 @@ public interface ReservationService {
 
     ExpiryResult expirePendingReservations(int minutes, int batchSize);
 
+    /** 결제가 끝난 본인 예약 취소: 선점(CANCELLING) → 포트원 전액 취소 → CANCELLED 또는 REFUND_FAILED */
+    CancelResult cancelPaidReservation(String username, int reservationNumber);
+
+    /**
+     * 포트원 취소 웹훅(Transaction.Cancelled·PartialCancelled). 본문을 믿지 않고 포트원에서 결제를 다시 조회해
+     * 완전 취소면 예약·결제를 CANCELLED로 바꾼다(여러 번 와도 결과가 같다). 포트원 조회 실패는 예외로 올린다.
+     */
+    void handleCancelledWebhook(String paymentId);
+
     int paymentVO(PaymentVO vo);
 
     ArrayList<PaymentVO> getPayment_report(String username);

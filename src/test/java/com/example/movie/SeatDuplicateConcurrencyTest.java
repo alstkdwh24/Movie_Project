@@ -13,6 +13,7 @@ import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * 같은 좌석에 예매 요청 10건이 동시에 들어와도 1건만 저장되고 나머지는 409인지 확인한다.
- * MySQL 대신 H2 메모리 DB(MySQL 모드)에 좌석 유니크 제약(uq_reservation_seat: 영화·지점·시간·좌석)을 만들고,
+ * MySQL 대신 H2 메모리 DB(MySQL 모드)에 좌석 유니크 제약(uq_reservation_active_seat: 영화·지점·시간·활성 좌석)을 만들고,
  * 실제 매퍼 XML → 서비스 → 컨트롤러 메서드를 스레드 10개로 동시에 호출한다(HTTP·스프링 컨텍스트는 거치지 않음).
  */
 class SeatDuplicateConcurrencyTest {
@@ -38,13 +39,7 @@ class SeatDuplicateConcurrencyTest {
         JdbcDataSource ds = new JdbcDataSource();
         ds.setURL("jdbc:h2:mem:seat" + System.nanoTime() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         jdbc = new JdbcTemplate(ds);
-        jdbc.execute("""
-                create table reservation_contents (
-                  reservation_number int auto_increment primary key,
-                  movie_title varchar(100), movie_place varchar(100), movie_time varchar(50),
-                  movie_Seat varchar(20), username varchar(50), reservation_price varchar(20), paymentId varchar(100),
-                  constraint uq_reservation_seat unique (movie_title, movie_place, movie_time, movie_Seat)
-                )""");
+        new ResourceDatabasePopulator(new ClassPathResource("sql/reservation_h2.sql")).execute(ds);
 
         SqlSessionFactoryBean factoryBean = new SqlSessionFactoryBean();
         factoryBean.setDataSource(ds);

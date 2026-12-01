@@ -48,7 +48,13 @@ body{
     color:white;
 }
 
-#paymentId{
+.payment_cancel_button{
+    margin-left: 6px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+#paymentId, .payment_id_cell{
     width: 20%;
     height: 100%;
     box-sizing: border-box;
