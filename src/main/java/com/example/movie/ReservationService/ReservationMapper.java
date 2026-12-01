@@ -24,6 +24,7 @@ public interface ReservationMapper {
 
 
     int movie_report_resist(ReservationVO vo);
+    int countPendingSeats(@Param("username") String username);
 
     int reservation_Delete(ReservationVO vo);
     ReservationVO findPendingForPayment(@Param("username") String username, @Param("paymentId") String paymentId);

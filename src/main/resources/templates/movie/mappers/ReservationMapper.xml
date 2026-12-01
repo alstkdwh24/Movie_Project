@@ -28,6 +28,12 @@
             where  movie_category_lv=3 and group_id="A" ;
         </select>
 
+    <!-- 사용자당 결제 전 좌석 상한 확인. idx_reservation_status_time(status, reserved_at)이 status 조건을 받는다 -->
+    <select id="countPendingSeats" resultType="int">
+        select count(*) from reservation_contents
+        where username=#{username} and status in ('PENDING', 'EXPIRING')
+    </select>
+
 <!--    예약 SQL-->
     <select id="getReservation_board" resultType="int">
         select count(*) from  reservation_contents;

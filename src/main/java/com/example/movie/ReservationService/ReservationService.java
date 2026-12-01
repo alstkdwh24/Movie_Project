@@ -31,6 +31,9 @@ public interface ReservationService {
     int getReservation_board(Criteria cri);
     int movie_report_resist(ReservationVO vo);
 
+    /** 결제하지 않은 채 잡고 있는 좌석 수(PENDING·EXPIRING) */
+    int countPendingSeats(String username);
+
     List<ReservationVO> getReservation_pay(Criteria cri);
 
     int reservation_Delete(ReservationVO vo);

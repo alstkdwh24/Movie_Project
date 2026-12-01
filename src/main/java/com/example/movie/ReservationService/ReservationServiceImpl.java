@@ -65,6 +65,11 @@ public class ReservationServiceImpl implements ReservationService{
     }
 
     @Override
+    public int countPendingSeats(String username) {
+        return reservationMapper.countPendingSeats(username);
+    }
+
+    @Override
     public List<ReservationVO> getReservation_pay(Criteria cri) {
 
 
