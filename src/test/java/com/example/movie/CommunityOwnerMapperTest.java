@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 커뮤니티 글 수정·삭제의 작성자 조건과 댓글 닉네임을 실제 EventMapper.xml 과 H2(MySQL 모드)로 확인한다.
  * 테이블은 매퍼가 쓰는 컬럼만 만든다(운영 스키마 사본이 아님).
  */
-class CommunityOwnerMapperTest {
+public class CommunityOwnerMapperTest {
 
     private JdbcTemplate jdbc;
     private EventMapper mapper;
@@ -28,14 +28,17 @@ class CommunityOwnerMapperTest {
         ds.setURL("jdbc:h2:mem:community" + System.nanoTime() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         jdbc = new JdbcTemplate(ds);
         jdbc.execute("create table members (username varchar(50) primary key, nickname varchar(50))");
-        jdbc.execute("create table free_gallery (free_number int primary key, free_title varchar(100), "
-                + "free_contents varchar(1000), username varchar(50))");
-        jdbc.execute("create table g_gallery (g_number int primary key, g_title varchar(100), username varchar(50))");
+        jdbc.execute("create table free_gallery (free_number int auto_increment primary key, free_title varchar(100), "
+                + "free_contents varchar(1000), username varchar(50), write_time varchar(30), count int)");
+        jdbc.execute("create table g_gallery (g_number int auto_increment primary key, g_title varchar(100), "
+                + "g_contents varchar(1000), username varchar(50), write_time datetime, g_count int)");
+        // H2 에 MySQL DATE_FORMAT 이 없어 글 등록 매퍼용으로만 흉내 낸다(형식 문자열은 무시)
+        jdbc.execute("create alias DATE_FORMAT for \"" + CommunityOwnerMapperTest.class.getName() + ".dateFormat\"");
         jdbc.execute("create table comment_g (comment_number int auto_increment primary key, comment varchar(500), "
                 + "comment_date datetime, nickname varchar(50), g_number int)");
         jdbc.update("insert into members values ('alice', '앨리스'), ('bob', '밥')");
-        jdbc.update("insert into free_gallery values (1, '원래 제목', '원래 내용', 'bob')");
-        jdbc.update("insert into g_gallery values (1, '공지', 'bob')");
+        jdbc.update("insert into free_gallery (free_number, free_title, free_contents, username) values (1, '원래 제목', '원래 내용', 'bob')");
+        jdbc.update("insert into g_gallery (g_number, g_title, username) values (1, '공지', 'bob')");
 
         SqlSessionFactoryBean factoryBean = new SqlSessionFactoryBean();
         factoryBean.setDataSource(ds);
@@ -82,6 +85,28 @@ class CommunityOwnerMapperTest {
 
         assertThat(mapper.G_Comment(vo)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select nickname from comment_g", String.class)).isEqualTo("앨리스");
+    }
+
+    @Test
+    void 글_등록_시_조회수는_요청값과_무관하게_0이다() {
+        EventVO free = new EventVO();
+        free.setFree_title("조작 시도");
+        free.setUsername("alice");
+        free.setCount(999999);
+        assertThat(mapper.gallery_free_board(free)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count from free_gallery where free_title = '조작 시도'", Integer.class)).isZero();
+
+        EventVO notice = new EventVO();
+        notice.setG_title("조작 공지");
+        notice.setUsername("alice");
+        notice.setCount(999999);
+        notice.setG_count(999999);
+        assertThat(mapper.gallery_g_board(notice)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select g_count from g_gallery where g_title = '조작 공지'", Integer.class)).isZero();
+    }
+
+    public static String dateFormat(java.sql.Timestamp time, String pattern) {
+        return String.valueOf(time);
     }
 
     private static EventVO update(String username) {

@@ -54,14 +54,14 @@ class UploadFilesTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {" ", "..", "..a.png", "a/b.png", "a\\b.png", "C:a.png", "20261201/..", "a\0.png"})
+    @ValueSource(strings = {" ", ".", "..", "...", "../x", "..\\x", "a/b", "a\\b", "a/b.png", "a\\b.png", "C:a.png", "20261201/..", "a\0.png"})
     void 이미지_주소_조각에_상위_경로나_구분자가_있으면_400(String segment) {
         assertThatThrownBy(() -> UploadFiles.requireSafeSegment(segment))
                 .isInstanceOf(ResponseStatusException.class);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"20261201", "3f2a.png", "예전 포스터.jpg"})
+    @ValueSource(strings = {"20261201", "3f2a.png", "예전 포스터.jpg", "a..b.jpg", "poster..jpg", "..a.png"})
     void 정상_조각은_그대로(String segment) {
         assertThat(UploadFiles.requireSafeSegment(segment)).isEqualTo(segment);
     }

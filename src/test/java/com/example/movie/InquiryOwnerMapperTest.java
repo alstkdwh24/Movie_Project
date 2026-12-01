@@ -62,12 +62,13 @@ class InquiryOwnerMapperTest {
     void 문의와_댓글의_닉네임은_로그인_사용자의_회원_정보로_저장된다() {
         ChatVO question = new ChatVO();
         question.setQ_title("새 문의");
-        question.setQ_count(0);
+        question.setQ_count(999999); // 화면 폼에서 조회수를 보내도 0으로 저장한다
         question.setUsername("alice");
         question.setNickname("운영자");
         assertThat(mapper.Question_writer(question)).isEqualTo(1);
         assertThat(jdbc.queryForObject("select nickname from question where Q_title = '새 문의'", String.class))
                 .isEqualTo("앨리스");
+        assertThat(jdbc.queryForObject("select Q_count from question where Q_title = '새 문의'", Integer.class)).isZero();
 
         Q_CommentVO comment = new Q_CommentVO();
         comment.setComment("답변");

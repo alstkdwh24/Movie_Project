@@ -44,9 +44,13 @@ public final class UploadFiles {
         }
     }
 
-    /** 이미지 주소의 경로 조각(날짜 폴더·파일명). 비었거나 '..'·경로 구분자가 있으면 400 */
+    /**
+     * 이미지 주소의 경로 조각(날짜 폴더·파일명). 비었거나 점으로만 된 조각('.', '..')이거나 경로 구분자가 있으면 400.
+     * 'poster..jpg' 처럼 이름 가운데 '..' 이 든 예전 파일은 상위 경로가 아니므로 통과시킨다.
+     * 제공 쪽은 조각을 이어 붙여 classpath 에서 읽으므로, 구분자 없는 한 조각이 '..' 만 아니면 폴더 밖으로 못 나간다.
+     */
     public static String requireSafeSegment(String segment) {
-        if (segment == null || segment.isBlank() || segment.contains("..")
+        if (segment == null || segment.isBlank() || segment.chars().allMatch(c -> c == '.')
                 || segment.indexOf('/') >= 0 || segment.indexOf('\\') >= 0
                 || segment.indexOf(':') >= 0 || segment.indexOf('\0') >= 0) {
             throw badRequest("이미지 경로가 올바르지 않습니다");

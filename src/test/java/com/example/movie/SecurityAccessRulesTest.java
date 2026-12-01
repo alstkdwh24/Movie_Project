@@ -464,9 +464,9 @@ class SecurityAccessRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/images/movies/20261201/..secret.png", "/images/snacks/20261201/..a.png",
-            "/images/events/20261201/b..jpg", "/images/gift-cards/..x/a.png", "/images/movie-tickets/20261201/a..png"})
-    void imageServe_dotDotInSegment_400(String path) throws Exception {
+    @ValueSource(strings = {"/images/movies/20261201/...", "/images/snacks/.../a.png",
+            "/images/events/20261201/C:b.jpg", "/images/gift-cards/x:y/a.png", "/images/movie-tickets/20261201/...."})
+    void imageServe_dotOnlyOrDriveSegment_400(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isBadRequest());
     }
 

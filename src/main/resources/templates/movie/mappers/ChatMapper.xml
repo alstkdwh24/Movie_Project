@@ -6,7 +6,7 @@
     <insert id="Question_writer"  parameterType="com.example.movie.commandVO.ChatVO">
         <!-- username 은 컨트롤러가 로그인 사용자로 채운다. 닉네임도 회원 정보에서 -->
         INSERT INTO question (Q_title, Q_content, Q_count, Q_write_time, username, nickname) values(
-            #{Q_title}, #{Q_content}, #{Q_count}, now(), #{username}, (select nickname from members where username = #{username})
+            #{Q_title}, #{Q_content}, 0, now(), #{username}, (select nickname from members where username = #{username})
         )
     </insert>
 
