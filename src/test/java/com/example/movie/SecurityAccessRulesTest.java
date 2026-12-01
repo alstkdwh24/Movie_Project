@@ -431,6 +431,51 @@ class SecurityAccessRulesTest {
         mvc.perform(get("/auth/login").session(second)).andExpect(status().isOk());
     }
 
+    // (g-1b) 만료된 세션으로 API를 부르면 로그인 화면 리다이렉트(302) 대신 401
+    @Test
+    void expiredSession_api_401_page_redirect() throws Exception {
+        String encoded = new BCryptPasswordEncoder().encode("pw1");
+        when(userDetailsService.loadUserByUsername("alice")).thenAnswer(inv -> {
+            LoginVO member = new LoginVO();
+            member.setUsername("alice");
+            member.setPw(encoded);
+            member.setRoles("ROLE_1");
+            return new MyUserDetail(member);
+        });
+        MockHttpSession first = (MockHttpSession) mvc.perform(post("/auth/login").session(new MockHttpSession())
+                        .param("username", "alice").param("pw", "pw1"))
+                .andReturn().getRequest().getSession(false);
+        MockHttpSession firstAgain = (MockHttpSession) mvc.perform(post("/auth/login").session(new MockHttpSession())
+                        .param("username", "alice").param("pw", "pw1"))
+                .andReturn().getRequest().getSession(false);
+        assertThat(sessionRegistry.getSessionInformation(first.getId()).isExpired()).isTrue();
+
+        mvc.perform(get("/api/me").session(first))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("Location"));
+        assertThat(first.isInvalid()).isTrue();
+        assertThat(firstAgain.isInvalid()).isFalse();
+    }
+
+    @Test
+    void expiredSession_page_redirectsToLogin() throws Exception {
+        String encoded = new BCryptPasswordEncoder().encode("pw1");
+        when(userDetailsService.loadUserByUsername("bob")).thenAnswer(inv -> {
+            LoginVO member = new LoginVO();
+            member.setUsername("bob");
+            member.setPw(encoded);
+            member.setRoles("ROLE_1");
+            return new MyUserDetail(member);
+        });
+        MockHttpSession first = (MockHttpSession) mvc.perform(post("/auth/login").session(new MockHttpSession())
+                        .param("username", "bob").param("pw", "pw1"))
+                .andReturn().getRequest().getSession(false);
+        mvc.perform(post("/auth/login").session(new MockHttpSession()).param("username", "bob").param("pw", "pw1"));
+
+        // 로그인 없이도 열리는 화면(permitAll)이어도 만료된 세션이면 로그인 화면으로 보낸다(기존 동작)
+        mvc.perform(get("/community/free-posts").session(first)).andExpect(redirectedUrl("/auth/login"));
+    }
+
     @Test
     void myUserDetail_sameUsername_equal() {
         UserDetails a = memberDetails("alice");

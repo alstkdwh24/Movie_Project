@@ -40,6 +40,9 @@ import java.util.LinkedHashMap;
 @EnableWebSecurity
 public class MovieConfig implements WebMvcConfigurer {
 
+    // fetch·ajax로 부르는 API. 로그인이 필요하거나 세션이 만료되면 리다이렉트 대신 401로 답한다
+    private static final RequestMatcher API_PATHS = new AntPathRequestMatcher("/api/**");
+
     //    @Autowired{
 //    @Autowired
 //    private MyUserDetailService userDetailService;
@@ -90,7 +93,7 @@ public class MovieConfig implements WebMvcConfigurer {
         // defaultAuthenticationEntryPointFor 만 쓰면 Accept 헤더가 HTML이 아닌 화면 요청까지 401이 되어 진입점을 직접 정한다.
         // 권한 부족(로그인했지만 관리자가 아님)은 기본 403.
         LinkedHashMap<RequestMatcher, AuthenticationEntryPoint> entryPoints = new LinkedHashMap<>();
-        entryPoints.put(new AntPathRequestMatcher("/api/**"), new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
+        entryPoints.put(API_PATHS, new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
         DelegatingAuthenticationEntryPoint entryPoint = new DelegatingAuthenticationEntryPoint(entryPoints);
         entryPoint.setDefaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login"));
         http.exceptionHandling().authenticationEntryPoint(entryPoint);
@@ -143,6 +146,11 @@ public class MovieConfig implements WebMvcConfigurer {
                     @Override
                     public void onExpiredSessionDetected(SessionInformationExpiredEvent event) throws IOException, ServletException {
                         HttpServletResponse response = event.getResponse();
+                        // API는 로그인 화면 HTML(302) 대신 401. 위 인증 진입점과 같은 /api/** 기준
+                        if (API_PATHS.matches(event.getRequest())) {
+                            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                            return;
+                        }
                         response.sendRedirect("/auth/login");
                     }
                 });
