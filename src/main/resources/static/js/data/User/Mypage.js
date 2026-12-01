@@ -23,15 +23,15 @@ function account(data) {
 
 
         add += '<div class="Mypage_titles"> 회원 수정</div>' +
-            '<input type="hidden" value="'+result.username+'" id="username">'+
+            '<input type="hidden" id="username">'+
             ' <div class="Mypage_input" > ' +
             '   <div class="top_left">이름</div>' +
-            ' <div class="top_right" data-add=\''+JSON.stringify(result)+'\'> <input type="text" class="account_text" id="namena" value="'+(result.namena)+'"></div>' +
+            ' <div class="top_right"> <input type="text" class="account_text" id="namena"></div>' +
             ' </div>' +
             '<div class="blank"></div>' +
-            '<div class="Mypage_input" data-set="\''+JSON.stringify(result)+'\'">' +
+            '<div class="Mypage_input">' +
             ' <div class="top_left">닉네임</div>' +
-            ' <div class="top_right"><input type="text" class="account_text" id="nickname" value="'+(result.nickname)+'"></div>' +
+            ' <div class="top_right"><input type="text" class="account_text" id="nickname"></div>' +
             '</div>' +
             '<div class="blank"></div>' +
 
@@ -43,34 +43,41 @@ function account(data) {
 
             '   <div class="Mypage_input">' +
             '<div class="top_left">핸드폰번호</div>' +
-            '<div class="top_right"><input type="text" class="account_text" value="'+(result.phone)+'" id="phone"></div>' +
+            '<div class="top_right"><input type="text" class="account_text" id="phone"></div>' +
             ' </div>' +
             ' <div class="blank"></div>' +
 
             '  <div class="Mypage_input">' +
             ' <div class="top_left">생년월일</div>' +
-            ' <div class="top_right"><input type="date" class="account_text" value="'+(result.birthDate)+'" id="birthDate"></div>' +
+            ' <div class="top_right"><input type="date" class="account_text" id="birthDate"></div>' +
             ' </div>' +
             '  <div class="blank"></div>' +
 
             '  <div class="Mypage_input">' +
             '<div class="top_left">성별</div>' +
-            '  <div class="top_right"><input type="text" class="account_text" value="'+(result.gender)+'" id="gender"></div>' +
+            '  <div class="top_right"><input type="text" class="account_text" id="gender"></div>' +
             '</div>' +
             '<div class="blank"></div>' +
 
             '  <div class="Mypage_input">' +
             '<div class="top_left">직업</div>' +
-            ' <div class="top_right"><input type="text" class="account_text" value="'+(result.job)+'" id="job"></div>' +
+            ' <div class="top_right"><input type="text" class="account_text" id="job"></div>' +
             '</div>' +
             '<div class="blank"></div>' +
 
             '   <div class="Mypage_input">' +
             ' <div class="top_left">이메일</div>' +
-            ' <div class="top_right"><input type="text" class="account_text" value="'+(result.email)+'" id="email"></div>' +
+            ' <div class="top_right"><input type="text" class="account_text" id="email"></div>' +
             '</div>'});
 
-    $("#add").append(add);
+    const $add = $("#add").append(add);
+    // 회원 정보는 사용자 입력이라 value 속성에 이어 붙이지 않고 val()로 넣는다(XSS 방지)
+    const me = data[0];
+    if (me) {
+        ["username", "namena", "nickname", "phone", "birthDate", "gender", "job", "email"].forEach(function (key) {
+            $add.find("#" + key).val(me[key] == null ? "" : me[key]);
+        });
+    }
 }
 
 

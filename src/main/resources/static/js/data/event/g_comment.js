@@ -19,34 +19,20 @@ document.addEventListener('DOMContentLoaded', (event) => {
     });
 });
 
+// 닉네임·날짜·댓글은 사용자 입력이라 HTML로 이어 붙이지 않고 text()로 넣는다(저장형 XSS 방지)
 function create_g_comment(data) {
-    let g_comment = ''
+    const $list = $(".comment_two");
     data.forEach(function (result) {
-        g_comment += '<div class="talks">' +
-            '<div id="g_comment_tree">' +
-            // '<div id="talk_img">' +
-            // '<div type="image" alt="" id="input_img_one"> </div>' +
-            // '</div>' +
-            // '<div id="big_fan">'+
-            '<div id="talk_contents">' +
-            '<div id="talk_contents_title">' +
-
-            ' <div class="id_date">닉네임</div>' +
-            '<div class="id_date" data-g_number=\'' + JSON.stringify(result) + '\'>' + result.nickname + '</div>' +
-
-
-            ' <div class="id_date">작성날짜</div>' +
-            '<div class="id_date">' + result.comment_date + '</div>' +
-            '</div>' +
-
-            ' <div id="talk_contents_content">' +
-            result.comment +
-            ' </div>' +
-            ' </div>' +
-            '</div>' +
-            '</div>'
+        const $title = $('<div id="talk_contents_title">')
+            .append($('<div class="id_date">').text("닉네임"))
+            .append($('<div class="id_date">').text(result.nickname))
+            .append($('<div class="id_date">').text("작성날짜"))
+            .append($('<div class="id_date">').text(result.comment_date));
+        const $contents = $('<div id="talk_contents">')
+            .append($title)
+            .append($('<div id="talk_contents_content">').text(result.comment));
+        $list.append($('<div class="talks">').append($('<div id="g_comment_tree">').append($contents)));
     });
-    $(".comment_two").append(g_comment);
 }
 
 // function create_g_comment(data) {
