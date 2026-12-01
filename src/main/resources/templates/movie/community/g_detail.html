@@ -108,9 +108,9 @@
             </div>
         </div>
 
-        <div id="buttom_two" th:if="${userSession != null and (vo.username == userSession.username or roles == 'ROLE_2')}">
+        <div id="buttom_two" th:if="${userSession != null and roles == 'ROLE_2'}">
             <div id="one"></div>
-            <button id="talk_button_update" th:if="${vo.username == userSession.username}"
+            <button id="talk_button_update"
                     th:onclick="|location.href='@{/community/notices/{id}/edit(id=${vo.g_number})}'|">
                 수정
             </button>

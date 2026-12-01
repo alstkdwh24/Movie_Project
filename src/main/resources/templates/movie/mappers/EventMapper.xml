@@ -93,6 +93,14 @@
           and (#{admin} or username = #{username})
     </delete>
 
+    <!-- 공지 수정은 관리자만(MovieConfig). 작성자 조건 없이 글 번호로 제목·내용만 고친다 -->
+    <update id="g_update_resist">
+        update g_gallery set
+            G_TITLE=#{g_title},
+            G_CONTENTS=#{g_contents}
+        where g_number=#{g_number}
+    </update>
+
     <select id="g_update" resultType="EventVO">
         select g.*, a.nickname
         from g_gallery as g

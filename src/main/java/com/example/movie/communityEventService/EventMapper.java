@@ -38,6 +38,8 @@ public interface EventMapper {
 
     EventVO g_update(int g_number);
 
+    int g_update_resist(EventVO vo);
+
 
     int Post_comment(EventVO vo);
 

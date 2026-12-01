@@ -34,6 +34,8 @@ public interface EventService {
 
     EventVO g_update(int g_number);
 
+    int g_update_resist(EventVO vo);
+
 //댓글 등록
     int Post_comment(EventVO vo);
 

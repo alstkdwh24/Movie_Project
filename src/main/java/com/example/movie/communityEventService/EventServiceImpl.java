@@ -88,6 +88,11 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
+    public int g_update_resist(EventVO vo) {
+        return eventMapper.g_update_resist(vo);
+    }
+
+    @Override
     public EventVO g_update(int g_number) {
         return eventMapper.g_update(g_number);
     }

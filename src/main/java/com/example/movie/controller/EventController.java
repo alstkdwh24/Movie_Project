@@ -231,8 +231,11 @@ public class EventController {
     @GetMapping("/community/notices/{gNumber}/edit")
     public String g_update(@PathVariable("gNumber") Integer g_number, Model model, HttpSession session, Principal principal) {
 
+        // 공지는 관리자만 수정한다(MovieConfig). 예전에 일반 회원이 쓴 공지도 관리자가 고칠 수 있게 작성자 검사는 하지 않는다
         EventVO vo = eventService.g_update(g_number);
-        requireAuthor(vo, principal);
+        if (vo == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         model.addAttribute("vo", vo);
 
 
@@ -289,10 +292,20 @@ public class EventController {
 
 
 
+    // 공지 수정 저장(관리자만, MovieConfig). 고칠 글 번호는 주소 기준, 제목·내용만 바꾼다
+    @PostMapping("/community/notices/{gNumber}/edit")
+    public String g_update_resist(@PathVariable("gNumber") Integer gNumber, EventVO vo) {
+        vo.setG_number(gNumber);
+        if (eventService.g_update_resist(vo) != 1) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return "redirect:/community/notices/" + gNumber;
+    }
+
     @PostMapping("/community/notices/{gNumber}/delete")
     public String g_delete(@PathVariable("gNumber") Integer g_number, Authentication authentication) {
         if (eventService.g_delete(g_number, loginName(authentication), CurrentUser.isAdmin(authentication)) != 1) {
-            // 매퍼가 작성자(관리자는 제외) 조건으로 지운다. 0건이면 없는 글(404)인지 남의 글(403)인지 구분한다
+            // 공지 삭제는 관리자만(MovieConfig)이라 보통 0건이면 없는 글(404). 규칙이 빠져도 매퍼가 작성자 조건으로 막는다
             if (eventService.g_update(g_number) == null) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             }

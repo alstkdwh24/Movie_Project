@@ -184,7 +184,7 @@ class SecurityAccessRulesTest {
     }
 
     @Test
-    @WithMockUser(username = "alice", roles = "1")
+    @WithMockUser(username = "alice", roles = "2")
     void noticeCreate_authorIsLoginUser_notFormValue() throws Exception {
         when(eventService.gallery_g_board(any())).thenReturn(1);
 
@@ -203,12 +203,68 @@ class SecurityAccessRulesTest {
         mvc.perform(get("/community/free-posts/1/edit")).andExpect(status().isForbidden());
     }
 
-    @Test
-    @WithMockUser(username = "alice", roles = "2")
-    void noticeEditPage_othersPost_403_evenForAdmin() throws Exception {
-        when(eventService.g_update(1)).thenReturn(postBy("bob"));
+    // (e-1) 공지사항: 등록·수정·삭제(화면 포함)는 관리자만. 예전에 회원이 쓴 공지도 관리자가 고치고 지운다
+    @ParameterizedTest
+    @ValueSource(strings = {"/community/notices/new", "/community/notices/1/edit"})
+    void noticeWritePages_anonymous_redirectsToLogin(String path) throws Exception {
+        mvc.perform(get(path).accept("text/html")).andExpect(redirectedUrlPattern("**/auth/login"));
+    }
 
-        mvc.perform(get("/community/notices/1/edit")).andExpect(status().isForbidden());
+    @Test
+    void noticeEditPost_anonymous_redirectsToLogin() throws Exception {
+        mvc.perform(post("/community/notices/1/edit").accept("text/html")).andExpect(redirectedUrlPattern("**/auth/login"));
+        verifyNoInteractions(eventService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/community/notices/new", "/community/notices/1/edit"})
+    @WithMockUser(username = "bob", roles = "1")
+    void noticeWritePages_member_403(String path) throws Exception {
+        when(eventService.g_update(1)).thenReturn(postBy("bob")); // 본인이 예전에 쓴 공지라도
+        mvc.perform(get(path)).andExpect(status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/community/notices", "/community/notices/1/edit", "/community/notices/1/delete"})
+    @WithMockUser(username = "bob", roles = "1")
+    void noticeWrite_member_403_andNothingSaved(String path) throws Exception {
+        mvc.perform(post(path).param("g_title", "t")).andExpect(status().isForbidden());
+        verifyNoInteractions(eventService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/community/notices/new", "/community/notices/1/edit"})
+    @WithMockUser(username = "boss", roles = "2")
+    void noticeWritePages_admin_passesSecurity(String path) throws Exception {
+        when(eventService.g_update(1)).thenReturn(postBy("bob")); // 회원이 예전에 쓴 공지도 관리자가 연다
+        mvc.perform(get(path)).andExpect(passedSecurity()).andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void noticeEditPage_missing_404() throws Exception {
+        mvc.perform(get("/community/notices/9/edit")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void noticeEditPost_admin_updatesByPathNumber_notNewPost() throws Exception {
+        when(eventService.g_update_resist(any())).thenReturn(1);
+
+        mvc.perform(post("/community/notices/1/edit").param("g_number", "7").param("g_title", "새 제목").param("g_contents", "새 내용"))
+                .andExpect(redirectedUrl("/community/notices/1"));
+
+        ArgumentCaptor<EventVO> updated = ArgumentCaptor.forClass(EventVO.class);
+        verify(eventService).g_update_resist(updated.capture());
+        assertThat(updated.getValue().getG_number()).isEqualTo(1);
+        assertThat(updated.getValue().getG_title()).isEqualTo("새 제목");
+        verify(eventService, never()).gallery_g_board(any());
+    }
+
+    @Test
+    @WithMockUser(username = "boss", roles = "2")
+    void noticeEditPost_missing_404() throws Exception {
+        mvc.perform(post("/community/notices/9/edit").param("g_title", "t")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -270,15 +326,15 @@ class SecurityAccessRulesTest {
 
     @Test
     @WithMockUser(username = "alice", roles = "1")
-    void noticeDelete_othersPost_403() throws Exception {
-        when(eventService.g_delete(1, "alice", false)).thenReturn(0); // 매퍼의 작성자 조건에 걸려 0건
-        when(eventService.g_update(1)).thenReturn(postBy("bob"));
+    void noticeDelete_ownOldPost_member_403() throws Exception {
+        when(eventService.g_update(1)).thenReturn(postBy("alice")); // 예전에 회원이 쓴 공지라도 회원은 못 지운다
 
         mvc.perform(post("/community/notices/1/delete")).andExpect(status().isForbidden());
+        verify(eventService, never()).g_delete(anyInt(), any(), anyBoolean());
     }
 
     @Test
-    @WithMockUser(username = "alice", roles = "1")
+    @WithMockUser(username = "boss", roles = "2")
     void noticeDelete_missing_404() throws Exception {
         mvc.perform(post("/community/notices/9/delete")).andExpect(status().isNotFound());
     }

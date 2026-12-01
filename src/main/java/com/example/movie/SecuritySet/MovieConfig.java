@@ -73,13 +73,15 @@ public class MovieConfig implements WebMvcConfigurer {
                 .mvcMatchers(HttpMethod.POST, "/api/movies", "/api/snacks", "/api/events", "/api/gift-cards", "/api/movie-tickets").hasRole("2")
                 // 그 글의 댓글을 모두 지우는 API(작성자 검사 없음)라 관리자만
                 .mvcMatchers(HttpMethod.DELETE, "/api/free-posts/{freeNumber}/comments").hasRole("2")
-                .mvcMatchers("/community/free-posts/new", "/community/notices/new").hasAnyRole("1", "2")
+                // 공지사항은 관리자만 쓰고 고치고 지운다(등록·수정 화면 포함). 아래 회원 규칙보다 먼저 둔다
+                .mvcMatchers("/community/notices/new", "/community/notices/{gNumber}/edit").hasRole("2")
+                .mvcMatchers(HttpMethod.POST, "/community/notices", "/community/notices/{gNumber}/delete").hasRole("2")
+                .mvcMatchers("/community/free-posts/new").hasAnyRole("1", "2")
                 // 글 등록·수정·삭제와 댓글 작성은 로그인 필수. 작성자 확인(남의 글 403)은 컨트롤러·매퍼가 한다
-                .mvcMatchers(HttpMethod.POST, "/community/free-posts", "/community/notices",
+                .mvcMatchers(HttpMethod.POST, "/community/free-posts",
                         "/community/free-posts/{freeNumber}/edit", "/community/free-posts/{freeNumber}/delete",
-                        "/community/notices/{gNumber}/delete",
                         "/api/free-posts/{freeNumber}/comments", "/api/notices/{gNumber}/comments").hasAnyRole("1", "2")
-                .mvcMatchers("/community/free-posts/{freeNumber}/edit", "/community/notices/{gNumber}/edit").hasAnyRole("1", "2")
+                .mvcMatchers("/community/free-posts/{freeNumber}/edit").hasAnyRole("1", "2")
                 .mvcMatchers("/reservations/**").hasAnyRole("1", "2")
                 .mvcMatchers("/inquiries/**", "/api/inquiries/**").hasAnyRole("1", "2")
                 .anyRequest().permitAll());
