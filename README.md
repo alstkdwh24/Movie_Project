@@ -1,7 +1,40 @@
 # 영화관 예매·결제 사이트 (JCGX)
 
-영화 예매, 포트원 결제, 커뮤니티 게시판을 갖춘 영화관 웹사이트입니다.
-2024.07 ~ 2025.01, 개인 프로젝트로 설계부터 배포까지 진행했습니다(2026.11 보완분은 운영 미반영).
+영화·지점·시간·좌석 선택부터 포트원 V2 결제·취소·환불까지 만든 영화관 예매 서비스(Spring Boot·MyBatis·MySQL)입니다.
+개인 프로젝트 · 2024.04 ~ 2025.01, 2026.11 ~ 12 보완
+
+**기술 스택**: Java 21 · Spring Boot 2.7 · Spring Security · MyBatis · MySQL 8 · Thymeleaf · jQuery · 포트원 V2 · AWS S3
+
+```mermaid
+flowchart LR
+    B["브라우저<br/>Thymeleaf · jQuery"] --> S["Spring Security<br/>formLogin · 세션"]
+    S --> C["컨트롤러<br/>/api/** REST · 화면"]
+    C --> V["서비스<br/>TransactionTemplate"]
+    V --> M["MyBatis Mapper XML"]
+    M --> D[("MySQL")]
+    V -- "결제 조회 · 취소" --> P["포트원 V2 API"]
+    P -- "웹훅 POST /payment/webhook" --> W["웹훅 서명 검증<br/>Standard Webhooks"]
+    W --> V
+    J["만료 스케줄러<br/>ReservationExpiryJob"] --> V
+```
+
+**문제 해결**
+
+| 문제 | 해결 | 결과(확인 방법) |
+|---|---|---|
+| 같은 좌석에 동시 예매가 들어오면 둘 다 저장 | 영화·지점·시간·좌석 4개 컬럼 유니크 인덱스, 중복 키는 409로 응답 | 같은 좌석 동시 10건 중 1건만 저장·9건 409(`SeatDuplicateConcurrencyTest`, MySQL 8 컨테이너 `ReservationMySqlContainerTest`) |
+| 브라우저가 보낸 결제 결과를 믿으면 위변조·중복 환불 가능 | 서버가 포트원에서 결제를 다시 조회해 상태·금액을 DB 예약 금액과 비교, 환불은 조건부 UPDATE로 선점한 요청만 실행 | 금액 불일치 시 환불, 같은 결제 환불 1회(`ReservationPaymentSafetyTest`, `PortOneClientTest`, `PortOneWebhookVerifierTest`) |
+| 남의 예약·글 접근(IDOR), 가입 시 관리자 권한 선택, 업로드 파일명 경로 조작 | 본인 확인은 Principal 기준, 가입 역할은 서버 고정·등록은 관리자 전용, 파일은 UUID 이름으로 저장 | 경로별 401·403 규칙과 소유자 조건 확인(`SecurityAccessRulesTest`, `CommunityOwnerMapperTest`, `InquiryOwnerMapperTest`, `UploadFilesTest`) |
+
+**테스트**: 단위·통합 테스트 219개(파라미터 케이스 포함, 9개 클래스, H2 + MySQL 8 Testcontainers) — Docker가 없으면 컨테이너 테스트 2개는 건너뜀
+
+```powershell
+.\gradlew.bat test --tests "com.example.movie.ReservationPaymentSafetyTest" --tests "com.example.movie.SeatDuplicateConcurrencyTest" --tests "com.example.movie.PortOneClientTest" --tests "com.example.movie.util.PortOneWebhookVerifierTest" --tests "com.example.movie.SecurityAccessRulesTest" --tests "com.example.movie.CommunityOwnerMapperTest" --tests "com.example.movie.InquiryOwnerMapperTest" --tests "com.example.movie.util.UploadFilesTest" --tests "com.example.movie.ReservationMySqlContainerTest"
+```
+
+**배포 전 DB 변경**: [`docs/sql`](docs/sql) 파일을 순서대로 실행(→ [DB 변경 SQL](#db-변경-sqldocssql))
+
+---
 
 ## 기술 스택
 
