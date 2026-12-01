@@ -1,8 +1,15 @@
 package com.example.movie.util;
 
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.net.URLConnection;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -17,6 +24,7 @@ import java.util.UUID;
 public final class UploadFiles {
 
     private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
+    private static final String BUNDLED_IMAGE_DIR = "static/css/uploadImage/files/";
 
     private UploadFiles() {
     }
@@ -56,6 +64,33 @@ public final class UploadFiles {
             throw badRequest("이미지 경로가 올바르지 않습니다");
         }
         return segment;
+    }
+
+    /**
+     * 관리자 이미지 제공: 업로드 폴더(uploadRoot/날짜/파일)를 먼저 보고, 없으면 jar 에 든 예전 샘플 이미지를 본다.
+     * 등록은 업로드 폴더에 저장하므로 classpath 만 보면 배포(jar)에서 새로 올린 이미지가 보이지 않는다. 둘 다 없으면 404.
+     */
+    public static ResponseEntity<Resource> imageResponse(String uploadRoot, String folder, String name) {
+        requireSafeSegment(folder);
+        requireSafeSegment(name);
+        // 폴더에 이미지가 아닌 파일(.html 등)이 놓여도 같은 출처의 text/html 로 나가지 않게 이미지 확장자만 제공한다
+        if (!IMAGE_EXTENSIONS.contains(String.valueOf(extension(name)))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "이미지를 찾을 수 없습니다");
+        }
+
+        Resource resource = new FileSystemResource(resolveInside(uploadRoot, folder, name));
+        if (!resource.isReadable()) {
+            resource = new ClassPathResource(BUNDLED_IMAGE_DIR + folder + "/" + name);
+        }
+        if (!resource.exists()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "이미지를 찾을 수 없습니다");
+        }
+
+        String mimeType = URLConnection.guessContentTypeFromName(name);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(mimeType != null ? mimeType : "application/octet-stream"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
+                .body(resource);
     }
 
     private static String extension(String filename) {

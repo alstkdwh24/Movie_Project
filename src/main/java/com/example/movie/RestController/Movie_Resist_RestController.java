@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +20,6 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpSession;
 import java.io.File;
 import java.io.IOException;
-import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -35,8 +33,6 @@ public class Movie_Resist_RestController {
     @Value("${project.upload.path}")
     private String uploadPath;
 
-    @Autowired
-    private ResourceLoader resourceLoader;
 
     @Autowired
     @Qualifier("movie_Image_Service")
@@ -100,24 +96,7 @@ public class Movie_Resist_RestController {
     @GetMapping("/images/movies/{filePaths}/{movie_filename_two}")
     @ResponseBody
     public ResponseEntity<Resource> serveFile(@PathVariable String filePaths, @PathVariable String movie_filename_two) {
-        UploadFiles.requireSafeSegment(filePaths);
-        UploadFiles.requireSafeSegment(movie_filename_two);
-        try {
-//            Path path = Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/" + filePaths + "/" + movie_filename_two);
-            Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePaths + "/"+ movie_filename_two);
-            String fileName=resource.getFilename();
-            String mimeType = URLConnection.guessContentTypeFromName(fileName);
-
-//                   String fileName = resource.getFilename();
-            return ResponseEntity.ok()
-                    .contentType(MediaType.valueOf(mimeType)) // 이미지 형식에 맞게 설정
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
-                    .body(resource);
-        } catch (Exception e) {
-
-            return ResponseEntity.internalServerError().build(); // 500 Internal Server Error 반환
-        }
-
+        return UploadFiles.imageResponse(uploadPath, filePaths, movie_filename_two);
     }
 
 //    @GetMapping("/files/{filePaths}/{movie_filename_two}/{movietitles}")

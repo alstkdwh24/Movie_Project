@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +20,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -36,8 +34,6 @@ public class Movie_gifticon_RestController {
     private String uploadPath;
 
 
-    @Autowired
-    private ResourceLoader resourceLoader;
 
     public String UploadPaths;
 
@@ -135,23 +131,7 @@ public class Movie_gifticon_RestController {
 
     @GetMapping("/images/gift-cards/{filePath}/{Gifticon_filename}")
     public ResponseEntity<Resource> gifticon_img(@PathVariable String filePath, @PathVariable String Gifticon_filename) throws IOException {
-        UploadFiles.requireSafeSegment(filePath);
-        UploadFiles.requireSafeSegment(Gifticon_filename);
-
-        String path = "classpath:/static/css/uploadImage/files/" + filePath + "/" + Gifticon_filename;
-
-//            Path path = Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/" + filePath_two + "/" + gifticon_filename);
-        Resource resource= resourceLoader.getResource(path);
-        String fileName = resource.getFilename();
-
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-        MediaType mediaType=MediaType.parseMediaType(mimeType !=null? mimeType:"application/octet-stream");
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION,"inline; Gifticon_filename=\""+ resource.getFilename()+"\"")
-                .body(resource);
-
+        return UploadFiles.imageResponse(uploadPath, filePath, Gifticon_filename);
     }
 
     // 상점 화면용 목록(응답 HTML 조각이 메인용과 다르다)

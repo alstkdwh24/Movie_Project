@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +20,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -35,8 +33,6 @@ public class Delicious_resist_RestController {
     @Value("${project.upload.path}")
     private String uploadPath;
 
-    @Autowired
-    private ResourceLoader resourceLoader;
 
     @Autowired
     @Qualifier("movie_Image_Service")
@@ -140,18 +136,7 @@ public class Delicious_resist_RestController {
 
     @GetMapping("/images/snacks/{filePath}/{delicious_filename}")
     public ResponseEntity<Resource> delicious_image(@PathVariable String filePath, @PathVariable String delicious_filename) throws IOException {
-        UploadFiles.requireSafeSegment(filePath);
-        UploadFiles.requireSafeSegment(delicious_filename);
-
-        Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ delicious_filename);
-        String fileName = resource.getFilename();
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-        MediaType mediaType = MediaType.parseMediaType(mimeType != null ? mimeType : "application/octet-stream");
-
-        return ResponseEntity.ok()
-                .contentType(mediaType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; delicious_filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
+        return UploadFiles.imageResponse(uploadPath, filePath, delicious_filename);
     }
 
 
