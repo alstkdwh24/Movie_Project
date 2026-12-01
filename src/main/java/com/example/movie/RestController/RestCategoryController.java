@@ -116,6 +116,6 @@ public class RestCategoryController {
             log.info("상영 시간에 날짜가 없어 지난 상영인지 확인하지 못함 movieTime='{}'", ShowTimes.forLog(movieTime));
             return false;
         }
-        return start.get().isBefore(LocalDateTime.now());
+        return start.get().isBefore(ShowTimes.now());
     }
 }

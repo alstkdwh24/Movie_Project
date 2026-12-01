@@ -182,7 +182,7 @@ public class ReservationServiceImpl implements ReservationService{
             if (start.isEmpty()) {
                 log.warn("상영 시간에 날짜가 없어 기한 확인 없이 취소 진행 reservation_number={} movieTime='{}'",
                         reservationNumber, ShowTimes.forLog(reservation.getMovie_time()));
-            } else if (!start.get().isAfter(LocalDateTime.now())) {
+            } else if (!start.get().isAfter(ShowTimes.now())) {
                 return CancelResult.SHOW_STARTED;
             }
         }

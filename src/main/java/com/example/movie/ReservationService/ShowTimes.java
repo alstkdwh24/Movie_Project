@@ -1,6 +1,7 @@
 package com.example.movie.ReservationService;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -11,6 +12,13 @@ import java.util.Optional;
  * 지금 좌석 화면은 카테고리 이름(예: "10:00", 앞뒤 줄바꿈 포함)을 그대로 보내 날짜가 없을 수 있다 → 그때는 빈 값.
  */
 public final class ShowTimes {
+
+    // 상영 시간은 한국 시간으로 적혀 있다. 운영 JVM 시간대(UTC일 수 있음)와 상관없이 같은 기준으로 비교한다
+    public static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+    public static LocalDateTime now() {
+        return LocalDateTime.now(SEOUL);
+    }
 
     private static final List<DateTimeFormatter> FORMATS = List.of(
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),
@@ -36,7 +44,7 @@ public final class ShowTimes {
 
     /** 날짜가 있고 그 시각이 지났으면 true. 읽지 못하면 false(거부하지 않는다) */
     public static boolean hasStarted(String movieTime) {
-        return parse(movieTime).map(start -> !start.isAfter(LocalDateTime.now())).orElse(false);
+        return parse(movieTime).map(start -> !start.isAfter(now())).orElse(false);
     }
 
     /** 사용자 값이라 줄바꿈을 지우고 50자로 잘라 로그 한 줄에 남긴다 */
