@@ -72,6 +72,16 @@ curl -sI https://agentcloudllm.me | head -1
 ### 갱신
 ai-office의 certbot 컨테이너가 12시간마다 `certbot renew`로 서버의 모든 인증서를 갱신하고, proxy가 6시간마다 다시 읽습니다. 영화관 인증서도 따로 할 일이 없습니다.
 
+### 영화관 nginx 설정(`movie-*.conf`)을 바꾼 뒤
+`git pull` 뒤에 **반드시 `--force-recreate`**로 proxy를 다시 만듭니다.
+```bash
+cd ~/Movie_Project && git pull
+cd ~/ai-office-server && docker compose up -d --no-deps --force-recreate proxy
+docker exec ai-office-server-proxy-1 grep -h burst /etc/nginx/conf.d/movie.conf   # 바꾼 값이 보이는지
+```
+- 파일 내용만 바뀌면 compose 설정은 그대로라 `up -d`가 `Running`으로 넘어가고 컨테이너를 다시 만들지 않습니다.
+- 파일 하나만 붙인 마운트는 `git pull`이 파일을 새로 바꿔 끼워도 컨테이너가 예전 파일을 계속 봅니다(2026-12-01에 burst 40→200 반영이 이 때문에 빠졌다).
+
 ## 되돌리기
 `~/ai-office-server/.env`의 `COMPOSE_FILE`에서 덧붙인 경로를 지우고 `docker compose up -d --no-deps proxy`를 실행하면 원래 proxy로 돌아갑니다. 영화관은 `cd ~/Movie_Project && docker compose down`(볼륨과 `movie-edge` 네트워크는 남습니다).
 
