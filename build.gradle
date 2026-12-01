@@ -59,6 +59,11 @@ dependencies {
 
 //    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     testImplementation 'com.h2database:h2'
+    // 실제 MySQL로 좌석 유니크·마이그레이션 SQL을 확인하는 테스트(Docker가 없으면 건너뜀). 운영 코드에는 들어가지 않는다
+    // 1.21.4 미만은 Docker Engine 29의 최소 API 버전과 맞지 않는다
+    testImplementation platform('org.testcontainers:testcontainers-bom:1.21.4')
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:mysql'
 
 
 //    //테스트모듈 트러블슈팅
