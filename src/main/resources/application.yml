@@ -44,6 +44,23 @@ spring:
       enabled: true
       max-file-size: 10MB
       max-request-size: 50MB
+  portone:
+    api-secret: ${PORTONE_API_SECRET:}
+    store-id: ${PORTONE_STORE_ID:}
+    channel-key: ${PORTONE_CHANNEL_KEY:}
+    webhook-secret: ${PORTONE_WEBHOOK_SECRET:}
+
+  cloud:
+    aws:
+      credentials:
+        access-Key: ${AWS_ACCESS_KEY}
+        secret-Key: ${AWS_SECRET_KEY}
+      region:
+        static: ${AWS_REGION}
+      s3:
+        bucket: ${AWS_S3_BUCKET}
+      stack:
+        auto: false
 
 # MyBatis 설정 (Mapper XML 경로 및 Entity 패키지 지정)
 mybatis:
