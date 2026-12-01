@@ -1,5 +1,7 @@
 package com.example.movie.RestController;
 
+import org.springframework.web.util.HtmlUtils;
+
 import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.MainsVO.DeliciousVO;
 import com.example.movie.commandVO.MainsVO.Movie_ticketVO;
@@ -124,10 +126,10 @@ public class Delicious_resist_RestController {
                 "</div>" +
                 "<div class=\"contents_ant\">" +
                 "<div class=\"ant_big_title\">" +
-                deliciousVO_list_two.getDelicious_name() +
+                HtmlUtils.htmlEscape(String.valueOf(deliciousVO_list_two.getDelicious_name())) +
                 "</div>" +
                 "<div class=\"ant_big_title\">" +
-                deliciousVO_list_two.getDelicious_name() +
+                HtmlUtils.htmlEscape(String.valueOf(deliciousVO_list_two.getDelicious_name())) +
                 "</div>" +
                 "</div>" +
                 "</div>";
@@ -187,11 +189,11 @@ public class Delicious_resist_RestController {
                 "<div class=\"pakage_title\">" +
                 "<div class=\"pakage_title_big\">" +
                 "<h2>" +
-                Delicious_list_two.getDelicious_name() +
+                HtmlUtils.htmlEscape(String.valueOf(Delicious_list_two.getDelicious_name())) +
                 "</h2>" +
                 "</div>" +
                 "<div class=\"pakage_title_small\">" +
-                Delicious_list_two.getResist_textarea() +
+                HtmlUtils.htmlEscape(String.valueOf(Delicious_list_two.getResist_textarea())) +
                 "<h5>" +
                 "</h5></div>" +
                 "</div>" +

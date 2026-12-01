@@ -71,13 +71,8 @@
                 <div class="watch_movie" id="movie_watch">상영예정인영화</div>
             </div>
         </div>
-        <div class="movie_title_ex" th:utext="${movieHtml}">
-            <!--            <div class="movie_picture" th:each="vo, status:${movie_list}">-->
-
-            <!--                <div class="movie_image">-->
-            <!--                    <div class="movie_real_image">-->
-
-            <!--                    </div>-->
+        <!-- 서버에서 HTML 문자열을 만들지 않고 제목을 th:text로 넣는다(예전 generateMovieHtml과 같은 마크업, 요소 사이 공백 없음) -->
+        <div class="movie_title_ex"><th:block th:each="vo : ${movie_list}"><div class="movie_picture"><div class="movie_image"><div class='movie_movie'><div id="'movie_real_image'" class='movie_real_image'></div></div></div><div class="movie_gle" th:text="${vo.movie_title}"></div></div></th:block></div>-->
             <!--                </div>-->
             <!--                <div class="movie_gle">[[${vo.movie_title}]]</div>-->
 

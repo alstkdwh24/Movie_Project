@@ -386,6 +386,23 @@ class SecurityAccessRulesTest {
         assertThat(saved.getValue().getNickname()).isNull(); // 매퍼가 회원 정보에서 채운다
     }
 
+    // (f-2) 상점 목록 API가 JSON에 담는 HTML 조각(JS가 append)은 상품 이름·설명을 이스케이프한다
+    @Test
+    void snackStoreHtml_escapesNameAndDescription() throws Exception {
+        com.example.movie.commandVO.MainsVO.DeliciousVO snack = new com.example.movie.commandVO.MainsVO.DeliciousVO();
+        snack.setDelicious_name("<img src=x onerror=alert(1)>");
+        snack.setResist_textarea("팝콘 & \"콜라\"");
+        when(movieImageService.deliciousVO_two_list(any())).thenReturn(new java.util.ArrayList<>(java.util.List.of(snack)));
+
+        String body = mvc.perform(get("/api/snacks").param("layout", "store"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        // 데이터 필드(delicious_name)는 원래 값 그대로, HTML 조각만 이스케이프된다
+        String html = new com.fasterxml.jackson.databind.ObjectMapper().readTree(body).get(0).get("delicious_htmlContent").asText();
+
+        assertThat(html).doesNotContain("<img").contains("&lt;img src=x onerror=alert(1)&gt;")
+                .contains("팝콘 &amp; &quot;콜라&quot;");
+    }
+
     // (g-1) 동시 로그인 1곳: 같은 사용자가 다른 곳에서 로그인하면 먼저 로그인한 세션이 만료된다.
     // 로그인마다 새 MyUserDetail 이 만들어지는 실제 흐름처럼 매번 새 객체를 돌려준다(equals/hashCode 가 username 기준이어야 묶인다)
     @Test
