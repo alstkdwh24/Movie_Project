@@ -130,15 +130,17 @@ Windows에서는 `gradlew.bat bootRun`을 실행합니다. 실행 후 `http://lo
 
 ### Docker로 실행
 
-앱(Spring Boot)과 MySQL 8을 `docker-compose.yml` 하나로 띄웁니다. 설정은 `docker/application.yml`을 컨테이너에 마운트하고, 값은 모두 환경변수로 받습니다.
+nginx, 앱(Spring Boot), MySQL 8을 `docker-compose.yml` 하나로 띄웁니다. 설정은 `docker/application.yml`을 컨테이너에 마운트하고, 값은 모두 환경변수로 받습니다.
 
 1. `docker/init/`에 테이블 생성 SQL(`01-schema.sql`)과 시연 데이터(`02-seed.sql`)를 넣습니다([방법](docker/init/README.md)). DB 볼륨이 처음 만들어질 때 한 번만 실행됩니다.
-2. 저장소 루트에 `.env`를 만들고 값을 채웁니다(git에 올리지 않음): `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `PORTONE_API_SECRET`, `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_WEBHOOK_SECRET`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`, 선택으로 `APP_PORT`(기본 8080), `JAVA_TOOL_OPTIONS`(기본 `-Xmx512m`).
+2. 저장소 루트에 `.env`를 만들고 값을 채웁니다(git에 올리지 않음): `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `PORTONE_API_SECRET`, `PORTONE_STORE_ID`, `PORTONE_CHANNEL_KEY`, `PORTONE_WEBHOOK_SECRET`, `AWS_ACCESS_KEY`, `AWS_SECRET_KEY`, `AWS_REGION`, `AWS_S3_BUCKET`, 선택으로 `APP_PORT`(기본 8080), `JAVA_TOOL_OPTIONS`(기본 `-Xmx512m`), `DOMAIN`, `NGINX_MODE`(`http`/`https`), `HTTP_PORT`·`HTTPS_PORT`(기본 80·443).
 3. 실행합니다.
    ```bash
    docker compose up -d --build
    ```
-   `http://localhost:8080/`로 접속합니다. DB 포트는 밖으로 열지 않고, 업로드 파일은 `uploads` 볼륨에 남습니다.
+   `http://localhost/`(nginx)로 접속합니다. 앱 포트 8080은 서버 안(127.0.0.1)에서만, DB 포트는 열지 않고, 업로드 파일은 `uploads` 볼륨에 남습니다.
+
+도메인과 HTTPS(Let's Encrypt)를 붙여 OCI 무료 서버에 올리는 순서는 [docker/nginx/README.md](docker/nginx/README.md)에 있습니다.
 
 ### DB 변경 SQL(`docs/sql`)
 

@@ -2,6 +2,8 @@
 # docker-compose가 /app/config/application.yml로 마운트하면 Spring Boot가 자동으로 읽는다.
 server:
   port: 8080
+  # nginx가 보낸 X-Forwarded-Proto를 믿어야 로그인 후 리다이렉트가 https로 간다
+  forward-headers-strategy: native
   servlet:
     encoding:
       charset: UTF-8

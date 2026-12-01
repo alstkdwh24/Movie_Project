@@ -1,0 +1,22 @@
+# 1단계(인증서 받기 전): 80 포트로만 서비스하고 Let's Encrypt 확인 요청에 답한다.
+# nginx 이미지가 시작할 때 ${DOMAIN}을 환경변수 값으로 바꾼다.
+server {
+    listen 80;
+    server_name ${DOMAIN};
+
+    # Spring multipart 한도(요청당 50MB)에 맞춘다. 기본 1MB면 업로드가 413으로 막힌다
+    client_max_body_size 50m;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        proxy_pass http://app:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+    }
+}
