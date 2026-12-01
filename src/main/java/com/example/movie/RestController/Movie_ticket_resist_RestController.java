@@ -1,5 +1,7 @@
 package com.example.movie.RestController;
 
+import org.springframework.web.util.HtmlUtils;
+
 import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.MainsVO.Movie_gifticonVO;
 import com.example.movie.commandVO.MainsVO.Movie_ticketVO;
@@ -121,10 +123,10 @@ public class Movie_ticket_resist_RestController {
                 "</div>" +
                 "<div class=\"contents_ant\">" +
                 "<div class=\"ant_big_title\">" +
-                movie_ticket_list.getMovie_ticket_name() +
+                HtmlUtils.htmlEscape(String.valueOf(movie_ticket_list.getMovie_ticket_name())) +
                 "</div>" +
                 "<div class=\"ant_big_title\">" +
-                movie_ticket_list.getResist_textarea() +
+                HtmlUtils.htmlEscape(String.valueOf(movie_ticket_list.getResist_textarea())) +
                 "</div>" +
                 "</div>" +
                 "</div>";
@@ -178,10 +180,10 @@ public class Movie_ticket_resist_RestController {
                 "</div>" +
                 "<div class=\"gift_title\">" +
                 "<div class=\"gift_title_big\">" +
-                movie_ticketVO_two.getMovie_ticket_name() +
+                HtmlUtils.htmlEscape(String.valueOf(movie_ticketVO_two.getMovie_ticket_name())) +
                 "</div>" +
                 "<div class=\"gift_title_small\">" +
-                movie_ticketVO_two.getResist_textarea() +
+                HtmlUtils.htmlEscape(String.valueOf(movie_ticketVO_two.getResist_textarea())) +
                 "</div>" +
                 "</div>" +
                 "</div>";

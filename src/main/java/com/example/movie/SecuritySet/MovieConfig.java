@@ -2,6 +2,7 @@ package com.example.movie.SecuritySet;
 
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.web.servlet.server.CookieSameSiteSupplier;
 import org.springframework.boot.web.servlet.server.Session;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -39,6 +40,9 @@ import java.util.LinkedHashMap;
 @Configuration //설정파일임
 @EnableWebSecurity
 public class MovieConfig implements WebMvcConfigurer {
+
+    // fetch·ajax로 부르는 API. 로그인이 필요하거나 세션이 만료되면 리다이렉트 대신 401로 답한다
+    private static final RequestMatcher API_PATHS = new AntPathRequestMatcher("/api/**");
 
     //    @Autowired{
 //    @Autowired
@@ -90,7 +94,7 @@ public class MovieConfig implements WebMvcConfigurer {
         // defaultAuthenticationEntryPointFor 만 쓰면 Accept 헤더가 HTML이 아닌 화면 요청까지 401이 되어 진입점을 직접 정한다.
         // 권한 부족(로그인했지만 관리자가 아님)은 기본 403.
         LinkedHashMap<RequestMatcher, AuthenticationEntryPoint> entryPoints = new LinkedHashMap<>();
-        entryPoints.put(new AntPathRequestMatcher("/api/**"), new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
+        entryPoints.put(API_PATHS, new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
         DelegatingAuthenticationEntryPoint entryPoint = new DelegatingAuthenticationEntryPoint(entryPoints);
         entryPoint.setDefaultEntryPoint(new LoginUrlAuthenticationEntryPoint("/auth/login"));
         http.exceptionHandling().authenticationEntryPoint(entryPoint);
@@ -143,6 +147,11 @@ public class MovieConfig implements WebMvcConfigurer {
                     @Override
                     public void onExpiredSessionDetected(SessionInformationExpiredEvent event) throws IOException, ServletException {
                         HttpServletResponse response = event.getResponse();
+                        // API는 로그인 화면 HTML(302) 대신 401. 위 인증 진입점과 같은 /api/** 기준
+                        if (API_PATHS.matches(event.getRequest())) {
+                            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                            return;
+                        }
                         response.sendRedirect("/auth/login");
                     }
                 });
@@ -158,6 +167,13 @@ public class MovieConfig implements WebMvcConfigurer {
     @Bean
     public HttpSessionEventPublisher httpSessionEventPublisher() {
         return new HttpSessionEventPublisher();
+    }
+
+    // CSRF를 꺼 두었으므로(기존 설정) 세션 쿠키를 SameSite=Lax로 보내 다른 사이트의 POST(예: 결제 취소)에 쿠키가 붙지 않게 한다.
+    // 브라우저 기본값에 기대지 않으려고 서버에서 명시한다
+    @Bean
+    public CookieSameSiteSupplier sessionCookieSameSite() {
+        return CookieSameSiteSupplier.ofLax().whenHasName("JSESSIONID");
     }
 
     /** 필터에서 리다이렉트할 때도 컨트롤러의 addFlashAttribute("msg") 처럼 다음 화면에 한 번만 메시지를 보인다 */

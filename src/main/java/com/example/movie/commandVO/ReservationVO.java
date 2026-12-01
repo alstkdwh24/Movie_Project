@@ -23,4 +23,5 @@ public class ReservationVO {
     private String reservation_price;
     private String UserPhone;
     private String paymentId;
+    private String status;      // PENDING·EXPIRING·PAID·CANCELLING·REFUND_FAILED·CANCELLED
 }

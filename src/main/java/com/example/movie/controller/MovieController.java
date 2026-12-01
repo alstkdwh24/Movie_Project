@@ -66,7 +66,6 @@ public class MovieController {
 //        // 영화 목록을 가져옵니다.
 //        ArrayList<MovieVO> movie_list = movie_image_service.movie_resist_list(vo);
 //
-//        String movieHtml = generateMovieHtml(movie_list);
 //        System.out.println("movie_list: " + movie_list);
 //
 //        // 세션에 영화 목록 저장 (필요한 경우에만)
@@ -110,47 +109,12 @@ public class MovieController {
         // ModelAndView 객체 생성
         ModelAndView modelAndView = new ModelAndView("movie/mains"); // "movieView"는 Thymeleaf 템플릿 이름입니다.
 
-        // HTML 생성
-        String movieHtml = generateMovieHtml(movie_list);
-
-
-        // 생성된 HTML을 모델에 추가
-        modelAndView.addObject("movieHtml", movieHtml);
+        // 영화 카드는 템플릿(mains.html)이 movie_list로 그린다. 서버에서 HTML 문자열을 만들지 않는다(제목이 HTML로 해석되지 않게)
 
 
 
         return modelAndView; // ModelAndView 반환
     }
 
-    private String generateMovieHtml(ArrayList<MovieVO> movie_list) {
-        StringBuilder html = new StringBuilder();
-
-        for (int i = 0; i < movie_list.size(); i++) {
-            MovieVO movieVO=movie_list.get(i);
-            String imageUrl = movieVO.getUploadPaths(); // 영화 파일 경로 가져오기
-            String movieTitle = movieVO.getMovie_title(); // 영화 제목 가져오기
-            System.out.println("imageUrl: " + imageUrl);
-
-            // 정적 리소스 경로 설정 (필요에 따라 수정)
-            String filename = movieVO.getFilePath() + "/" + movieVO.getMovie_filename(); // 파일 이름만 사용
-
-
-            System.out.println("staticImageUrl2" + filename);
-            // HTML 생성
-            html.append("<div class=\"movie_picture\">")
-                    .append("<div class=\"movie_image\">")
-                    .append("<div class='movie_movie'>")
-                    .append("<div id=\"'movie_real_image'\"").append("class='movie_real_image'>") // ID 설정
-                    .append("</div>")
-                    .append("</div>") // th:each div 종료
-                    .append("</div>") // movie_image div 종료
-                    .append("<div class=\"movie_gle\">")
-                    .append(movieTitle) // 영화 제목 추가
-                    .append("</div>")
-                    .append("</div>"); // movie_picture div 종료
-        }
-
-        return html.toString(); // 생성된 HTML을 반환
-    }
 
 }

@@ -1,5 +1,7 @@
 package com.example.movie.RestController;
 
+import org.springframework.web.util.HtmlUtils;
+
 import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.ResponseVO;
 import com.example.movie.commandVO.MainsVO.EventVO_Board;
@@ -112,7 +114,7 @@ public class Event_Resist_RestController {
                 "<div class=\"movie_image_notice\" id=\"movie_image_notice\">" +
                 "</div>" +
                 "<div class=\"movie_event_title\">" +
-                event_two.getEvent_name() +
+                HtmlUtils.htmlEscape(String.valueOf(event_two.getEvent_name())) +
                 "</div>" +
                 "</div>";
 

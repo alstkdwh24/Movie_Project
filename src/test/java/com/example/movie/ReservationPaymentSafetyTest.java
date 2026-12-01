@@ -21,11 +21,15 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClientException;
 
 import java.security.Principal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -56,22 +60,8 @@ class ReservationPaymentSafetyTest {
         JdbcDataSource ds = new JdbcDataSource();
         ds.setURL("jdbc:h2:mem:pay" + System.nanoTime() + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
         jdbc = new JdbcTemplate(ds);
-        jdbc.execute("""
-                create table reservation_contents (
-                  reservation_number int auto_increment primary key,
-                  movie_title varchar(100), movie_place varchar(100), movie_time varchar(50),
-                  movie_Seat varchar(100), username varchar(50), reservation_price varchar(20), paymentId varchar(100),
-                  status varchar(10) not null default 'PENDING',
-                  reserved_at datetime not null default current_timestamp,
-                  constraint uq_reservation_seat unique (movie_title, movie_place, movie_time, movie_Seat),
-                  constraint uq_reservation_paymentId unique (paymentId)
-                )""");
-        jdbc.execute("""
-                create table movie_payment (
-                  username varchar(50), movie_title varchar(100), movie_time varchar(50), movie_place varchar(100),
-                  paymentId varchar(100), reservation_price varchar(20), movie_Seat varchar(100), payment_time datetime,
-                  constraint uq_movie_payment_paymentId unique (paymentId)
-                )""");
+        // 운영 마이그레이션(docs/sql)과 같은 제약: 활성 예약끼리만 좌석 유니크, 결제 상태, 자동 환불 선점 테이블
+        new ResourceDatabasePopulator(new ClassPathResource("sql/reservation_h2.sql")).execute(ds);
 
         SqlSessionFactoryBean factoryBean = new SqlSessionFactoryBean();
         factoryBean.setDataSource(ds);
@@ -330,9 +320,375 @@ class ReservationPaymentSafetyTest {
         assertThat(rows("movie_payment")).isEqualTo(1);
         assertThat(jdbc.queryForList("select paymentId from reservation_contents order by paymentId", String.class))
                 .containsExactly("rsv-error", "rsv-paid");
+        assertThat(statusOf("rsv-error")).isEqualTo("PENDING"); // 선점을 풀어 다음 주기에 다시 본다
+    }
+
+    // ---- 환불·만료 중복 실행 ----
+
+    @Test
+    void 브라우저와_웹훅이_동시에_같은_고아_결제를_환불해도_포트원_취소는_1번() throws Exception {
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        doAnswer(inv -> {
+            Thread.sleep(100);
+            return null;
+        }).when(portOne).cancelPayment(eq(RSV_GONE), anyString());
+
+        ExecutorService pool = Executors.newFixedThreadPool(6);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<HttpStatus>> results = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            boolean browser = i % 2 == 0;
+            results.add(pool.submit(() -> {
+                start.await();
+                return browser ? complete(RSV_GONE, "alice") : webhook("Transaction.Paid", RSV_GONE, true);
+            }));
+        }
+        start.countDown();
+        for (Future<HttpStatus> f : results) {
+            // 브라우저: 환불됨 410·환불 중 409, 웹훅: 200·환불 중이면 503(포트원이 다시 보냄)
+            assertThat(f.get(10, TimeUnit.SECONDS)).isIn(HttpStatus.GONE, HttpStatus.CONFLICT,
+                    HttpStatus.OK, HttpStatus.SERVICE_UNAVAILABLE);
+        }
+        pool.shutdown();
+
+        verify(portOne, times(1)).cancelPayment(eq(RSV_GONE), anyString());
+        assertThat(refundStatusOf(RSV_GONE)).isEqualTo("REFUNDED");
+        // 웹훅 재전송이 와도 다시 취소하지 않는다
+        assertThat(webhook("Transaction.Paid", RSV_GONE, true)).isEqualTo(HttpStatus.OK);
+        verify(portOne, times(1)).cancelPayment(eq(RSV_GONE), anyString());
+    }
+
+    @Test
+    void 자동_환불이_실패하면_REFUND_FAILED로_남고_웹훅_재전송으로_다시_시도한다() throws Exception {
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        doThrow(new RestClientException("timeout")).doNothing().when(portOne).cancelPayment(eq(RSV_GONE), anyString());
+
+        assertThat(webhook("Transaction.Paid", RSV_GONE, true)).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(refundStatusOf(RSV_GONE)).isEqualTo("REFUND_FAILED");
+
+        assertThat(webhook("Transaction.Paid", RSV_GONE, true)).isEqualTo(HttpStatus.OK);
+        assertThat(refundStatusOf(RSV_GONE)).isEqualTo("REFUNDED");
+        verify(portOne, times(2)).cancelPayment(eq(RSV_GONE), anyString());
+    }
+
+    @Test
+    void 만료_작업이_서버_두_대에서_동시에_돌아도_예약마다_한_번만_처리한다() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            insertReservation("alice", "rsv-exp-" + i, "PENDING", 11);
+        }
+        when(portOne.getPayment(anyString())).thenAnswer(inv -> {
+            Thread.sleep(50);
+            return null; // 결제 없음 → 좌석 해제
+        });
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<ExpiryResult>> runs = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            runs.add(pool.submit(() -> {
+                start.await();
+                return service.expirePendingReservations(10, 100);
+            }));
+        }
+        start.countDown();
+        int released = 0;
+        for (Future<ExpiryResult> run : runs) {
+            released += run.get(10, TimeUnit.SECONDS).released();
+        }
+        pool.shutdown();
+
+        assertThat(released).isEqualTo(5);
+        assertThat(rows("reservation_contents")).isZero();
+        for (int i = 0; i < 5; i++) {
+            verify(portOne, times(1)).getPayment("rsv-exp-" + i);
+        }
+    }
+
+    @Test
+    void 처리하던_서버가_멈춰_오래_남은_EXPIRING만_다시_처리한다() {
+        insertReservation("alice", "rsv-stuck", "EXPIRING", 30);
+        insertReservation("alice", "rsv-busy", "EXPIRING", 30);
+        jdbc.update("update reservation_contents set status_changed_at = timestampadd(minute, -10, current_timestamp) where paymentId='rsv-stuck'");
+        jdbc.update("update reservation_contents set status_changed_at = timestampadd(minute, -1, current_timestamp) where paymentId='rsv-busy'");
+
+        ExpiryResult result = service.expirePendingReservations(10, 100);
+
+        assertThat(result.released()).isEqualTo(1);
+        assertThat(jdbc.queryForList("select paymentId from reservation_contents", String.class)).containsExactly("rsv-busy");
+        verify(portOne, never()).getPayment("rsv-busy");
+    }
+
+    @Test
+    void 만료_작업이_확인하는_중에도_결제가_끝났으면_확정된다() {
+        insertReservation("alice", "pay-1", "EXPIRING", 11);
+        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("PAID", 1000));
+
+        assertThat(complete("pay-1", "alice")).isEqualTo(HttpStatus.CREATED);
+        assertThat(statusOf("pay-1")).isEqualTo("PAID");
+    }
+
+    // ---- 결제 후 취소 ----
+
+    private static final String RSV_PAID = "rsv-00000000-0000-4000-8000-000000000010";
+
+    @Test
+    void 본인_결제_예약을_취소하면_포트원_취소_후_예약과_결제가_CANCELLED() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+
+        verify(portOne, times(1)).cancelPayment(eq(RSV_PAID), anyString());
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        assertThat(paymentStatusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("select cancelled_at from movie_payment where paymentId=?", String.class, RSV_PAID))
+                .isNotNull();
+    }
+
+    @Test
+    void 남의_결제_예약은_404_로그인_안_하면_401이고_포트원을_부르지_않는다() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+
+        assertThat(cancel(number, "bob")).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(reservationApi.cancelPaidReservation(number, null).getStatusCode().value()).isEqualTo(401);
+        verifyNoInteractions(portOne);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("PAID");
+    }
+
+    @Test
+    void 결제_전_예약은_결제_후_취소로_취소할_수_없다_409() {
+        int number = insertReservation("alice", "pay-1", "PENDING", 0);
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.CONFLICT);
+        verifyNoInteractions(portOne);
+        assertThat(statusOf("pay-1")).isEqualTo("PENDING");
+    }
+
+    @Test
+    void 같은_취소_요청이_동시에_10번_와도_포트원_취소는_1번() throws Exception {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        doAnswer(inv -> {
+            Thread.sleep(100);
+            return null;
+        }).when(portOne).cancelPayment(eq(RSV_PAID), anyString());
+
+        ExecutorService pool = Executors.newFixedThreadPool(10);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<HttpStatus>> results = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            results.add(pool.submit(() -> {
+                start.await();
+                return cancel(number, "alice");
+            }));
+        }
+        start.countDown();
+        int ok = 0, conflict = 0;
+        for (Future<HttpStatus> f : results) {
+            HttpStatus status = f.get(10, TimeUnit.SECONDS);
+            if (status == HttpStatus.OK) ok++;
+            if (status == HttpStatus.CONFLICT) conflict++;
+        }
+        pool.shutdown();
+
+        verify(portOne, times(1)).cancelPayment(eq(RSV_PAID), anyString());
+        assertThat(ok + conflict).isEqualTo(10); // 선점한 1건·끝난 뒤 온 요청은 200, 취소 중에 온 요청은 409
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        // 끝난 뒤 다시 보내도 200이고 포트원은 더 부르지 않는다
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+        verify(portOne, times(1)).cancelPayment(eq(RSV_PAID), anyString());
+    }
+
+    @Test
+    void 포트원_취소가_실패하면_502_REFUND_FAILED이고_다시_요청하면_취소된다() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        doThrow(new RestClientException("timeout")).doNothing().when(portOne).cancelPayment(eq(RSV_PAID), anyString());
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("REFUND_FAILED");
+        assertThat(paymentStatusOf(RSV_PAID)).isEqualTo("PAID");
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        assertThat(paymentStatusOf(RSV_PAID)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void 포트원_취소_응답이_실패여도_조회해서_이미_취소됐으면_성공으로_본다() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        doThrow(new RestClientException("already cancelled")).when(portOne).cancelPayment(eq(RSV_PAID), anyString());
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000));
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void 취소한_좌석은_다시_예약할_수_있다() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        assertThat(createSeat("bob", "A-1")).isEqualTo(HttpStatus.CONFLICT); // 결제된 좌석은 막힌다
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+
+        assertThat(createSeat("bob", "A-1")).isEqualTo(HttpStatus.CREATED);
+        assertThat(createSeat("carol", "A-1")).isEqualTo(HttpStatus.CONFLICT); // 새 예약끼리는 여전히 1건
+    }
+
+    @Test
+    void 취소_웹훅은_포트원에서_취소를_확인하고_여러_번_와도_같은_결과() throws Exception {
+        insertPaid("alice", RSV_PAID, "A-1");
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000));
+
+        assertThat(webhook("Transaction.Cancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
+        String cancelledAt = jdbc.queryForObject("select cancelled_at from movie_payment where paymentId=?", String.class, RSV_PAID);
+        assertThat(webhook("Transaction.Cancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
+
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        assertThat(paymentStatusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        assertThat(jdbc.queryForObject("select cancelled_at from movie_payment where paymentId=?", String.class, RSV_PAID))
+                .isEqualTo(cancelledAt);
+        verify(portOne, never()).cancelPayment(anyString(), anyString());
+    }
+
+    @Test
+    void 부분_취소_웹훅은_좌석을_풀지_않고_조회_실패면_503() throws Exception {
+        insertPaid("alice", RSV_PAID, "A-1");
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("PARTIAL_CANCELLED", 1000))
+                .thenThrow(new RestClientException("timeout"));
+
+        assertThat(webhook("Transaction.PartialCancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("PAID");
+        assertThat(webhook("Transaction.Cancelled", RSV_PAID, true)).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void 결제_내역에_취소_상태와_예약_번호가_나온다() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        jdbc.update("update reservation_contents set status='REFUND_FAILED' where reservation_number=?", number);
+
+        PaymentVO row = paymentApi.payment_report(user("alice")).getBody().get(0);
+        assertThat(row.getReservation_number()).isEqualTo(number);
+        assertThat(row.getStatus()).isEqualTo("PAID");
+        assertThat(row.getReservation_status()).isEqualTo("REFUND_FAILED");
+    }
+
+    // ---- 취소 기한(상영 시작 전까지)·멈춘 취소 재시도 ----
+
+    @Test
+    void 상영이_시작된_예약은_취소하면_409이고_포트원을_부르지_않는다() {
+        int number = insertPaidAt("alice", RSV_PAID, "A-1", "2020-01-01 10:00");
+
+        org.springframework.http.ResponseEntity<java.util.Map<String, String>> response =
+                reservationApi.cancelPaidReservation(number, user("alice"));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+        assertThat(response.getBody()).containsEntry("status", "SHOW_STARTED")
+                .containsEntry("message", "상영 시작 후에는 취소할 수 없습니다");
+        verifyNoInteractions(portOne);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("PAID");
+    }
+
+    @Test
+    void 상영_시간에_날짜가_없는_예약은_기한_확인_없이_취소된다() {
+        int number = insertPaidAt("alice", RSV_PAID, "A-1", "\n10:00\n   ");
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void 포트원_콘솔_취소_웹훅은_상영이_지났어도_반영한다() throws Exception {
+        insertPaidAt("alice", RSV_PAID, "A-1", "2020-01-01 10:00");
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000));
+
+        assertThat(webhook("Transaction.Cancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        assertThat(paymentStatusOf(RSV_PAID)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void 기한_전에_실패한_취소는_상영이_지난_뒤에도_다시_시도할_수_있다() {
+        int number = insertPaidAt("alice", RSV_PAID, "A-1", "2020-01-01 10:00");
+        jdbc.update("update reservation_contents set status='REFUND_FAILED' where reservation_number=?", number);
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void 육분_넘게_CANCELLING에_멈춘_예약은_다시_선점해_포트원_1번_호출_후_CANCELLED() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        jdbc.update("""
+                update reservation_contents set status='CANCELLING',
+                  status_changed_at=timestampadd(minute, -6, current_timestamp) where reservation_number=?""", number);
+
+        PaymentVO before = paymentApi.payment_report(user("alice")).getBody().get(0);
+        assertThat(before.getCancel_stale()).isTrue(); // 화면이 "다시 취소" 버튼을 보인다
+        assertThat(before.getStatus_changed_at()).isNotNull();
+
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
+        verify(portOne, times(1)).cancelPayment(eq(RSV_PAID), anyString());
+        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void 방금_CANCELLING이_된_예약은_다시_선점하지_않는다_409() {
+        int number = insertPaid("alice", RSV_PAID, "A-1");
+        jdbc.update("update reservation_contents set status='CANCELLING', status_changed_at=current_timestamp where reservation_number=?", number);
+
+        assertThat(paymentApi.payment_report(user("alice")).getBody().get(0).getCancel_stale()).isFalse();
+        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.CONFLICT);
+        verifyNoInteractions(portOne);
+    }
+
+    @Test
+    void 결제_내역은_상영이_지났는지_서버가_판단해_내려준다() {
+        insertPaidAt("alice", RSV_PAID, "A-1", "2020-01-01 10:00");
+        insertPaidAt("alice", "rsv-00000000-0000-4000-8000-000000000011", "A-2", "2099-12-31 10:00");
+        insertPaidAt("alice", "rsv-00000000-0000-4000-8000-000000000012", "A-3", "\n10:00\n");
+
+        assertThat(paymentApi.payment_report(user("alice")).getBody())
+                .extracting(PaymentVO::getMovie_Seat, PaymentVO::getShow_started)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("A-1", true),
+                        org.assertj.core.groups.Tuple.tuple("A-2", false),
+                        org.assertj.core.groups.Tuple.tuple("A-3", false)); // 날짜가 없으면 버튼을 두고 서버가 판단
     }
 
     // ---- 도우미 ----
+
+    private int insertPaid(String username, String paymentId, String seat) {
+        return insertPaidAt(username, paymentId, seat, "2099-12-31 10:00");
+    }
+
+    private int insertPaidAt(String username, String paymentId, String seat, String movieTime) {
+        jdbc.update("""
+                insert into reservation_contents(movie_title, movie_place, movie_time, movie_Seat, username,
+                  reservation_price, paymentId, status)
+                values ('영화', '강남', ?, ?, ?, '1000', ?, 'PAID')""", movieTime, seat, username, paymentId);
+        jdbc.update("""
+                insert into movie_payment(username, movie_title, movie_time, movie_place, paymentId, reservation_price,
+                  movie_Seat, payment_time)
+                values (?, '영화', ?, '강남', ?, '1000', ?, current_timestamp)""", username, movieTime, paymentId, seat);
+        return jdbc.queryForObject("select reservation_number from reservation_contents where paymentId=?",
+                Integer.class, paymentId);
+    }
+
+    private HttpStatus createSeat(String username, String seat) {
+        ReservationVO dto = ReservationVO.builder().movieTitle("영화").moviePlace("강남").movieTime("2099-12-31 10:00")
+                .movieSeat(seat).build();
+        return HttpStatus.valueOf(categoryApi.createReservation(dto, user(username)).getStatusCode().value());
+    }
+
+    private HttpStatus cancel(int reservationNumber, String username) {
+        return HttpStatus.valueOf(reservationApi.cancelPaidReservation(reservationNumber, user(username)).getStatusCode().value());
+    }
+
+    private String refundStatusOf(String paymentId) {
+        return jdbc.queryForObject("select status from payment_refund where paymentId=?", String.class, paymentId);
+    }
+
+    private String paymentStatusOf(String paymentId) {
+        return jdbc.queryForObject("select status from movie_payment where paymentId=?", String.class, paymentId);
+    }
 
     private int insertReservation(String username, String paymentId, String status, int minutesAgo) {
         jdbc.update("""

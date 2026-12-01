@@ -28,6 +28,12 @@
             where  movie_category_lv=3 and group_id="A" ;
         </select>
 
+    <!-- 사용자당 결제 전 좌석 상한 확인. idx_reservation_status_time(status, reserved_at)이 status 조건을 받는다 -->
+    <select id="countPendingSeats" resultType="int">
+        select count(*) from reservation_contents
+        where username=#{username} and status in ('PENDING', 'EXPIRING')
+    </select>
+
 <!--    예약 SQL-->
     <select id="getReservation_board" resultType="int">
         select count(*) from  reservation_contents;
@@ -50,31 +56,48 @@
           and status='PENDING'
     </delete>
 
-    <!-- 결제 검증용: 본인의 결제 전 예약 1건 -->
+    <!-- 결제 검증용: 본인의 결제 전 예약 1건. 만료 작업이 확인 중(EXPIRING)이어도 결제가 끝났으면 확정할 수 있다 -->
     <select id="findPendingForPayment" resultType="ReservationVO">
         select * from reservation_contents
-        where username=#{username} and paymentId=#{paymentId} and status='PENDING'
+        where username=#{username} and paymentId=#{paymentId} and status in ('PENDING', 'EXPIRING')
     </select>
 
-    <!-- 동시에 두 번 확정해도 1건만 바뀌도록 PENDING 조건을 건다 -->
+    <!-- 동시에 두 번 확정해도 1건만 바뀌도록 결제 전 상태 조건을 건다 -->
     <update id="markPaid">
         update reservation_contents
-        set status='PAID'
-        where reservation_number=#{reservation_number} and status='PENDING'
+        set status='PAID', status_changed_at=NOW()
+        where reservation_number=#{reservation_number} and status in ('PENDING', 'EXPIRING')
     </update>
 
-    <!-- 만료 대상: 결제하지 않고 오래된 예약. 지우기 전에 포트원 결제 여부를 한 건씩 확인한다 -->
+    <!-- 만료 대상: 결제하지 않고 오래된 예약, 그리고 처리하던 서버가 멈춰 오래 남은 EXPIRING -->
     <select id="findExpiredPending" resultType="ReservationVO">
         select * from reservation_contents
-        where status='PENDING'
-          and reserved_at &lt; TIMESTAMPADD(MINUTE, -#{minutes}, NOW())
+        where (status='PENDING' and reserved_at &lt; TIMESTAMPADD(MINUTE, -#{minutes}, NOW()))
+           or (status='EXPIRING' and status_changed_at &lt; TIMESTAMPADD(MINUTE, -#{staleMinutes}, NOW()))
         order by reserved_at
         limit #{limit}
     </select>
 
+    <!-- 만료 처리 선점: 서버 여러 대에서 작업이 동시에 돌아도 한 행은 한 서버만 1을 받는다 -->
+    <update id="claimExpiry">
+        update reservation_contents
+        set status='EXPIRING', status_changed_at=NOW()
+        where reservation_number=#{reservation_number}
+          and (status='PENDING'
+               or (status='EXPIRING' and status_changed_at &lt; TIMESTAMPADD(MINUTE, -#{staleMinutes}, NOW())))
+    </update>
+
+    <!-- 포트원 확인이 실패해 이번에 처리하지 못한 예약을 다음 주기에 다시 보도록 되돌린다 -->
+    <update id="releaseExpiryClaim">
+        update reservation_contents
+        set status='PENDING', status_changed_at=NOW()
+        where reservation_number=#{reservation_number} and status='EXPIRING'
+    </update>
+
+    <!-- 선점한(EXPIRING) 예약만 지운다. 그 사이 결제 확정(PAID)됐으면 0건 -->
     <delete id="deletePendingByNumber">
         delete from reservation_contents
-        where reservation_number=#{reservation_number} and status='PENDING'
+        where reservation_number=#{reservation_number} and status='EXPIRING'
     </delete>
 
     <!-- 환불 전 확인: 이 paymentId가 예약이나 결제 기록에 쓰였는지 -->
@@ -88,8 +111,38 @@
 
     <!-- 웹훅용: 로그인 사용자 없이 paymentId로 결제 전 예약을 찾는다(paymentId는 유니크) -->
     <select id="findPendingByPaymentId" resultType="ReservationVO">
-        select * from reservation_contents where paymentId=#{paymentId} and status='PENDING'
+        select * from reservation_contents where paymentId=#{paymentId} and status in ('PENDING', 'EXPIRING')
     </select>
+
+    <!-- 예약에 연결되지 않은 결제의 자동 환불 선점. paymentId가 PK라 동시에 와도 한 요청만 넣는다 -->
+    <insert id="insertRefundClaim">
+        insert into payment_refund(paymentId, status, reason, updated_at)
+        values (#{paymentId}, 'REFUNDING', #{reason}, NOW())
+    </insert>
+
+    <!-- 실패한 환불, 또는 처리하던 서버가 멈춰 오래 남은 REFUNDING만 다시 잡는다 -->
+    <update id="reclaimRefund">
+        update payment_refund
+        set status='REFUNDING', updated_at=NOW()
+        where paymentId=#{paymentId}
+          and (status='REFUND_FAILED'
+               or (status='REFUNDING' and updated_at &lt; TIMESTAMPADD(MINUTE, -#{staleMinutes}, NOW())))
+    </update>
+
+    <update id="finishRefund">
+        update payment_refund set status=#{status}, updated_at=NOW()
+        where paymentId=#{paymentId} and status='REFUNDING'
+    </update>
+
+    <select id="findRefundStatus" resultType="string">
+        select status from payment_refund where paymentId=#{paymentId}
+    </select>
+
+    <!-- 포트원 취소 웹훅으로 취소가 확인되면 남은 환불 기록도 끝난 것으로 맞춘다 -->
+    <update id="markRefundDone">
+        update payment_refund set status='REFUNDED', updated_at=NOW()
+        where paymentId=#{paymentId} and status in ('REFUNDING', 'REFUND_FAILED')
+    </update>
 
     <select id="countPaidForUser" resultType="int">
         select count(*) from reservation_contents
@@ -102,9 +155,55 @@
     </insert>
 
 
+    <!-- 결제 내역: 취소 버튼에 쓸 예약 번호와 취소 진행 상태(CANCELLING·REFUND_FAILED)를 예약 행에서 함께 가져온다 -->
     <select id="getPayment_report" resultType="PaymentVO">
-        select * from movie_payment where username=#{username}
+        select p.paymentId, p.movie_title, p.movie_place, p.movie_time, p.movie_Seat, p.reservation_price,
+               p.payment_time, p.username, p.status, p.cancelled_at,
+               r.reservation_number, r.status as reservation_status, r.status_changed_at,
+               case when r.status='CANCELLING' and r.status_changed_at &lt; TIMESTAMPADD(MINUTE, -5, NOW())
+                    then 1 else 0 end as cancel_stale
+        from movie_payment p
+        left join reservation_contents r on r.paymentId = p.paymentId
+        where p.username=#{username}
+        order by p.payment_time desc
     </select>
+
+    <!-- 결제 후 취소: 본인 예약 1건(남의 예약이면 null → 404) -->
+    <select id="findReservationForUser" resultType="ReservationVO">
+        select reservation_number, username, paymentId, status, movie_time
+        from reservation_contents
+        where reservation_number=#{reservation_number} and username=#{username}
+    </select>
+
+    <!-- 취소 선점: 같은 요청이 동시에 두 번 와도 1건만 CANCELLING으로 바뀐다.
+         REFUND_FAILED는 다시 시도할 수 있고, 서버가 죽어 오래 남은 CANCELLING도 다시 잡을 수 있다 -->
+    <update id="claimCancel">
+        update reservation_contents
+        set status='CANCELLING', status_changed_at=NOW()
+        where reservation_number=#{reservation_number} and username=#{username}
+          and (status in ('PAID', 'REFUND_FAILED')
+               or (status='CANCELLING' and status_changed_at &lt; TIMESTAMPADD(MINUTE, -#{staleMinutes}, NOW())))
+    </update>
+
+    <!-- 취소 마무리: CANCELLING인 것만 바꾼다(웹훅이 먼저 CANCELLED로 바꿨으면 0건) -->
+    <update id="finishCancel">
+        update reservation_contents
+        set status=#{status}, status_changed_at=NOW()
+        where reservation_number=#{reservation_number} and status='CANCELLING'
+    </update>
+
+    <!-- 포트원에서 취소가 확인된 결제: 예약을 CANCELLED로(좌석 해제). 이미 CANCELLED면 0건이라 웹훅이 여러 번 와도 같다 -->
+    <update id="markReservationCancelledByPaymentId">
+        update reservation_contents
+        set status='CANCELLED', status_changed_at=NOW()
+        where paymentId=#{paymentId} and status in ('PAID', 'CANCELLING', 'REFUND_FAILED')
+    </update>
+
+    <update id="markPaymentCancelled">
+        update movie_payment
+        set status='CANCELLED', cancelled_at=NOW()
+        where paymentId=#{paymentId} and status &lt;&gt; 'CANCELLED'
+    </update>
 
     <select id="paymentId_same" resultType="ReservationVO">
         select * from reservation_contents where username=#{username} and paymentId=#{paymentId};
