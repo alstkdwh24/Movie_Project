@@ -23,6 +23,7 @@ SELECT COUNT(*) AS payment_rows FROM movie_payment;
 SELECT status, COUNT(*) FROM reservation_contents GROUP BY status;                 -- 지금은 PENDING·PAID만 있어야 한다
 SELECT MAX(CHAR_LENGTH(status)) AS max_status_len FROM reservation_contents;       -- 10 이하
 SELECT MAX(CHAR_LENGTH(movie_Seat)) AS max_seat_len FROM reservation_contents;     -- active_seat 길이(100) 이하
+SELECT COUNT(*) AS non_standard_seats FROM reservation_contents WHERE movie_Seat NOT REGEXP '^[A-Z]-[1-9][0-9]?$';  -- 0이어야 한다. 0이 아니면 새 코드가 저장하는 'A-1' 형식과 유니크가 비껴 같은 좌석이 두 번 팔릴 수 있으니 먼저 정리
 
 -- 새 유니크 인덱스를 만들 수 있는지: 0행이어야 한다(기존 uq_reservation_seat이 있으면 항상 0행)
 SELECT movie_title, movie_place, movie_time, movie_Seat, COUNT(*)
