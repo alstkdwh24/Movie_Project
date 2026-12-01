@@ -47,31 +47,9 @@ docker compose up -d nginx
 0 4 * * 1 cd /home/ubuntu/Movie_Project && docker compose run --rm certbot renew --quiet && docker compose exec nginx nginx -s reload
 ```
 
-## 이미 nginx가 도는 서버에 같이 올릴 때 (movie.agentcloudllm.me)
+## 이미 다른 프로젝트의 proxy가 80·443을 쓰는 서버
 
-이 경우 compose의 nginx·certbot은 쓰지 않습니다. 기존 nginx가 80·443을 쓰고 있어 같이 띄우면 포트가 충돌합니다.
-
-1. 먼저 서버 상태를 확인합니다.
-   ```bash
-   free -h                       # 남은 메모리 (MySQL + Spring에 1.5GB 이상 여유 권장)
-   ss -ltnp | grep -E ':18080|:3306'   # 쓸 포트가 비어 있는지
-   which nginx; docker ps --format '{{.Names}} {{.Image}}' | grep -i nginx   # 기존 nginx가 호스트 설치인지 컨테이너인지
-   ```
-2. DNS에 A 레코드 `movie` → 서버 IP를 추가합니다.
-3. 저장소를 받고 `.env`에 `APP_PORT=18080`을 넣은 뒤 앱과 DB만 띄웁니다.
-   ```bash
-   docker compose up -d --build db app
-   curl -I http://127.0.0.1:18080/auth/login   # 200이면 정상
-   ```
-4. 기존 nginx에 server 블록을 추가합니다(호스트에 설치된 nginx 기준).
-   ```bash
-   sudo cp docker/nginx/host/movie.agentcloudllm.me.conf /etc/nginx/sites-available/
-   sudo ln -s /etc/nginx/sites-available/movie.agentcloudllm.me.conf /etc/nginx/sites-enabled/
-   sudo nginx -t && sudo systemctl reload nginx
-   sudo certbot --nginx -d movie.agentcloudllm.me   # 인증서 발급 + 443·리다이렉트 자동 추가
-   ```
-   기존 nginx가 **컨테이너**라면 `127.0.0.1`이 그 컨테이너 자신을 가리키므로 위 파일을 그대로 쓸 수 없습니다. 그때는 `proxy_pass`를 `http://host.docker.internal:18080`(nginx 컨테이너에 `extra_hosts: ["host.docker.internal:host-gateway"]` 필요)로 바꾸거나, 두 compose를 같은 Docker 네트워크에 묶습니다.
-5. `https://movie.agentcloudllm.me/`가 열리는지 확인합니다. certbot을 apt로 설치했다면 갱신 타이머가 이미 있습니다(`systemctl list-timers | grep certbot`).
+이 compose의 nginx·certbot은 쓰지 않고 기존 proxy에 붙입니다. 순서는 [docker/shared-proxy/README.md](../shared-proxy/README.md)에 있습니다.
 
 ## 포트원 웹훅
 
