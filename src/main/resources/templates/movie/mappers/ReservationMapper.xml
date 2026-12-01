@@ -159,7 +159,9 @@
     <select id="getPayment_report" resultType="PaymentVO">
         select p.paymentId, p.movie_title, p.movie_place, p.movie_time, p.movie_Seat, p.reservation_price,
                p.payment_time, p.username, p.status, p.cancelled_at,
-               r.reservation_number, r.status as reservation_status
+               r.reservation_number, r.status as reservation_status, r.status_changed_at,
+               case when r.status='CANCELLING' and r.status_changed_at &lt; TIMESTAMPADD(MINUTE, -5, NOW())
+                    then 1 else 0 end as cancel_stale
         from movie_payment p
         left join reservation_contents r on r.paymentId = p.paymentId
         where p.username=#{username}
@@ -168,7 +170,7 @@
 
     <!-- 결제 후 취소: 본인 예약 1건(남의 예약이면 null → 404) -->
     <select id="findReservationForUser" resultType="ReservationVO">
-        select reservation_number, username, paymentId, status
+        select reservation_number, username, paymentId, status, movie_time
         from reservation_contents
         where reservation_number=#{reservation_number} and username=#{username}
     </select>

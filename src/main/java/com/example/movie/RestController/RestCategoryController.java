@@ -1,6 +1,7 @@
 package com.example.movie.RestController;
 
 import com.example.movie.ReservationService.ReservationService;
+import com.example.movie.ReservationService.ShowTimes;
 import com.example.movie.commandVO.CategoryVO;
 import com.example.movie.commandVO.ReservationVO;
 import lombok.extern.slf4j.Slf4j;
@@ -15,11 +16,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,15 +41,6 @@ public class RestCategoryController {
 
     // 좌석 화면(reservation_chair.html)의 값은 "A-1" ~ "E-10". 대소문자·공백·하이픈 없는 "a1"·앞자리 0("A-01")도 같은 좌석으로 본다
     private static final Pattern SEAT = Pattern.compile("([A-Z])-?0*([1-9][0-9]?)");
-
-    // 상영 시간에 날짜가 들어 있으면 지난 상영인지 확인한다. 지금 화면은 카테고리 이름(예: "10:00")을 그대로 보내
-    // 날짜가 없을 수 있어, 읽지 못하면 거부하지 않고 로그만 남긴다
-    private static final List<DateTimeFormatter> SHOWTIME_FORMATS = List.of(
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm"),
-            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"),
-            DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm"));
 
 
     @GetMapping(value = "/api/movie-categories", params = "level=1")
@@ -119,18 +109,13 @@ public class RestCategoryController {
         return m.matches() ? m.group(1) + "-" + m.group(2) : null;
     }
 
+    /** 상영 시간에 날짜가 있으면 지난 상영인지 본다. 읽지 못하면 거부하지 않고 로그만 남긴다 */
     private static boolean isPastShowtime(String movieTime) {
-        String value = movieTime == null ? "" : movieTime.trim();
-        for (DateTimeFormatter format : SHOWTIME_FORMATS) {
-            try {
-                return LocalDateTime.parse(value, format).isBefore(LocalDateTime.now());
-            } catch (DateTimeParseException ignored) {
-                // 다음 형식으로 시도
-            }
+        Optional<LocalDateTime> start = ShowTimes.parse(movieTime);
+        if (start.isEmpty()) {
+            log.info("상영 시간에 날짜가 없어 지난 상영인지 확인하지 못함 movieTime='{}'", ShowTimes.forLog(movieTime));
+            return false;
         }
-        // 줄바꿈을 지워 로그 한 줄에 남긴다(사용자 값이라 로그 줄을 꾸며 넣지 못하게)
-        log.info("상영 시간에 날짜가 없어 지난 상영인지 확인하지 못함 movieTime='{}'",
-                value.replaceAll("[\\r\\n]", " ").substring(0, Math.min(value.length(), 50)));
-        return false;
+        return start.get().isBefore(LocalDateTime.now());
     }
 }

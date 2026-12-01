@@ -54,6 +54,8 @@ public class RestReservation {
             case CANCELLED, ALREADY_CANCELLED -> ResponseEntity.ok(Map.of("status", "CANCELLED"));
             case NOT_FOUND -> ResponseEntity.notFound().build();  // 남의 예약도 404(있는지 알려 주지 않는다)
             case NOT_PAID, IN_PROGRESS -> ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("status", result.name()));
+            case SHOW_STARTED -> ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("status", "SHOW_STARTED", "message", "상영 시작 후에는 취소할 수 없습니다"));
             case REFUND_FAILED -> ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("status", "REFUND_FAILED"));
         };
     }

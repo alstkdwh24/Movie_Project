@@ -11,8 +11,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.servlet.http.HttpSession;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Service("reservationService")
@@ -174,6 +176,16 @@ public class ReservationServiceImpl implements ReservationService{
         if (reservation == null) {
             return CancelResult.NOT_FOUND;
         }
+        // 상영 시작 전까지만 받는다. 기한은 새 취소(PAID)에만 본다: REFUND_FAILED·CANCELLING은 기한 전에 이미 요청한 취소의 재시도다
+        if ("PAID".equals(reservation.getStatus())) {
+            Optional<LocalDateTime> start = ShowTimes.parse(reservation.getMovie_time());
+            if (start.isEmpty()) {
+                log.warn("상영 시간에 날짜가 없어 기한 확인 없이 취소 진행 reservation_number={} movieTime='{}'",
+                        reservationNumber, ShowTimes.forLog(reservation.getMovie_time()));
+            } else if (!start.get().isAfter(LocalDateTime.now())) {
+                return CancelResult.SHOW_STARTED;
+            }
+        }
         // 조건부 UPDATE로 먼저 선점한다. 같은 요청이 동시에 와도 1건만 1을 받아 포트원 취소를 부른다
         if (reservationMapper.claimCancel(reservationNumber, username, STALE_CLAIM_MINUTES) != 1) {
             return switch (reservation.getStatus()) {
@@ -332,7 +344,9 @@ public class ReservationServiceImpl implements ReservationService{
 
     @Override
     public ArrayList<PaymentVO> getPayment_report(String username) {
-        return reservationMapper.getPayment_report(username);
+        ArrayList<PaymentVO> payments = reservationMapper.getPayment_report(username);
+        payments.forEach(p -> p.setShow_started(ShowTimes.hasStarted(p.getMovie_time())));
+        return payments;
     }
 
     @Override

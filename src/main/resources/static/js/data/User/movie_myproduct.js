@@ -46,8 +46,11 @@ function paymentRow(payment) {
 
     const status = statusOf(payment);
     const statusCell = cell("list_bottom", STATUS_TEXT[status]);
-    // 결제 완료·환불 실패는 취소(다시 시도)할 수 있다
-    if ((status === "PAID" || status === "REFUND_FAILED") && payment.reservation_number != null) {
+    // 결제 완료(상영 전)는 취소, 환불 실패·5분 넘게 멈춘 취소 중은 다시 취소할 수 있다(판단은 서버 값)
+    const canCancel = (status === "PAID" && !payment.show_started)
+        || status === "REFUND_FAILED"
+        || (status === "CANCELLING" && payment.cancel_stale);
+    if (canCancel && payment.reservation_number != null) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "payment_cancel_button";
@@ -71,7 +74,8 @@ async function cancelReservation(reservationNumber, button) {
     if (response.ok) {
         alert("취소되었습니다. 환불은 카드사에 따라 며칠 걸릴 수 있습니다.");
     } else if (response.status === 409) {
-        alert("이미 취소 중이거나 취소할 수 없는 예약입니다.");
+        const body = await response.json().catch(() => ({}));
+        alert(body.status === "SHOW_STARTED" ? body.message : "이미 취소 중이거나 취소할 수 없는 예약입니다.");
     } else if (response.status === 502) {
         alert("환불 요청이 실패했습니다. 잠시 후 다시 시도해 주세요.");
     } else {
