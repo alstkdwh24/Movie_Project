@@ -14,6 +14,8 @@ services:
     volumes:
       - db-data:/var/lib/mysql
       - ./docker/init:/docker-entrypoint-initdb.d:ro
+      # 01-schema.sql(2026-11-21 이전 구조) 다음에 docker/init/02-migrations.sh가 여기 있는 날짜 변경 SQL을 순서대로 실행한다
+      - ./docs/sql:/migrations:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 5s
