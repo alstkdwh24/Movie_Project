@@ -7,7 +7,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 
 @Service("loginService")
 public class LoginServiceImpl implements LoginService {
@@ -35,11 +34,6 @@ public class LoginServiceImpl implements LoginService {
     public LoginVO login(String username){
 
         return loginMapper.login(username);
-    }
-
-    @Override
-    public ArrayList<LoginVO> getAcount(String username) {
-        return loginMapper.getAcount( username);
     }
 
 //    회원정보 수정

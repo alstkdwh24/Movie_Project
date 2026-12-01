@@ -30,13 +30,15 @@ public interface EventMapper {
 
        int  findEventFree_Number(int freeNumber);
 
-    void free_delete(int free_number);
+    int free_delete(@Param("free_number") int free_number, @Param("username") String username, @Param("admin") boolean admin);
 
     EventVO gSelect(int g_number);
 
-    void g_delete(int g_number);
+    int g_delete(@Param("g_number") int g_number, @Param("username") String username, @Param("admin") boolean admin);
 
     EventVO g_update(int g_number);
+
+    int g_update_resist(EventVO vo);
 
 
     int Post_comment(EventVO vo);

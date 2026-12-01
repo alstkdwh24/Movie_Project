@@ -140,8 +140,8 @@
         </div>
         <div id="secrete_box">
             <div id="botton_buttom">
-                <div id="buttom_two" th:if="${vo.username} == ${userSession.username}">
-                    <button id="talk_button_update_two"
+                <div id="buttom_two" th:if="${vo.username == userSession.username or roles == 'ROLE_2'}">
+                    <button id="talk_button_update_two" th:if="${vo.username == userSession.username}"
                             th:onclick="|location.href='@{/community/free-posts/{id}/edit(id=${vo.free_number})}'|">
                         수정
                     </button>

@@ -1,5 +1,6 @@
 package com.example.movie.RestController;
 
+import com.example.movie.util.UploadFiles;
 import com.example.movie.commandVO.MainsVO.Movie_gifticonVO;
 import com.example.movie.commandVO.MainsVO.Movie_ticketVO;
 import com.example.movie.commandVO.Response.Movie_gifticonVO_Responses;
@@ -66,16 +67,17 @@ public class Movie_ticket_resist_RestController {
         long size=movie_ticket_file.getSize();
         String filePath=makeFolder();
         uploadPaths = uploadPath;
-        String savePath=uploadPath+ "/" +filePath+ "/" + movie_ticket_filename;
+        String storedName = UploadFiles.storedName(movie_ticket_file.getOriginalFilename()); // 클라이언트 파일명은 확장자 확인에만 쓴다
+        String savePath=uploadPath+ "/" +filePath+ "/" + storedName;
 
-        File saveFile=new File(savePath);
+        File saveFile = UploadFiles.resolveInside(uploadPath, filePath, storedName).toFile();
         movie_ticket_file.transferTo(saveFile);
         Movie_ticketVO vo =new Movie_ticketVO();
         vo.setResist_textarea(resist_textarea);
         vo.setSize(size);
         vo.setUploadPaths(uploadPaths);
         vo.setMovie_filepath(savePath);
-        vo.setMovie_ticket_filename(movie_ticket_filename);
+        vo.setMovie_ticket_filename(storedName);
         vo.setMovie_ticket_name(movie_ticket_name);
         vo.setFilePath(filePath);
         int movie_ticket_resist=movie_Image_Service.movie_ticket_resist(vo);
@@ -132,6 +134,8 @@ public class Movie_ticket_resist_RestController {
 
     @GetMapping("/images/movie-tickets/{filePath}/{movie_ticket_filename}")
     public ResponseEntity<Resource> movie_ticket_image(@PathVariable String filePath, @PathVariable String movie_ticket_filename) throws IOException {
+        UploadFiles.requireSafeSegment(filePath);
+        UploadFiles.requireSafeSegment(movie_ticket_filename);
 
         Resource resource= resourceLoader.getResource("classpath:/static/css/uploadImage/files/" + filePath + "/"+ movie_ticket_filename);
         String fileName = resource.getFilename();

@@ -24,13 +24,17 @@ public interface EventService {
 
     EventVO free_detail_update_select(int free_number);
 
-    EventVO free_delete(int free_number);
+    /** 댓글을 먼저 지우고 글을 지운다. 작성자 본인 또는 관리자가 아니면 아무것도 지우지 않고 false */
+    boolean free_delete(int free_number, String username, boolean admin);
 
     EventVO gSelect(int g_number);
 
-    void g_delete(int g_number);
+    /** 작성자 본인 또는 관리자만 지운다. 지운 행 수 */
+    int g_delete(int g_number, String username, boolean admin);
 
     EventVO g_update(int g_number);
+
+    int g_update_resist(EventVO vo);
 
 //댓글 등록
     int Post_comment(EventVO vo);

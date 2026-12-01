@@ -26,18 +26,18 @@ document.addEventListener('DOMContentLoaded', (event) => {
     //     location.href="/community/free-posts";
     // }
     const free_number = document.getElementById("freenumber");
+    // 글 삭제: 작성자 본인 또는 관리자만(서버가 확인, 남의 글이면 403). 버튼은 작성자·관리자에게만 보인다
     const talk_button_cancel = document.getElementById("talk_button_cancel_two");
-    talk_button_cancel.onclick = function () {
-        $.ajax({
-            type: "DELETE",
-            url: `/api/free-posts/${encodeURIComponent(free_number.value)}/comments`,
-            success: function () {
-            location.href = "/community/free-posts";
-            },
-            error: function (jqXHR, textStatus, errorThrown) {
-                alert("AJAX 요청 실패: " + textStatus);
+    if (talk_button_cancel) {
+        talk_button_cancel.onclick = function (e) {
+            e.preventDefault();
+            if (!confirm("글을 삭제할까요? 댓글도 함께 지워집니다.")) {
+                return;
             }
-        });
+            document.free_detail_two.method = "post";
+            document.free_detail_two.action = `/community/free-posts/${encodeURIComponent(free_number.value)}/delete`;
+            document.free_detail_two.submit();
+        }
     }
 
 
@@ -54,38 +54,27 @@ let gallery_blank_mini2 = document.querySelectorAll(".mini_title_good");
 ;
 
 
+// 댓글 내용·작성자·날짜는 사용자 입력이라 HTML로 이어 붙이지 않고 text()로 넣는다(저장형 XSS 방지)
 function create_comment(data) {
-    console.log(data)
-    let movie_comment_list = ''
-    ;
+    const $list = $("#comment_two");
     data.forEach(function (result) {
-        movie_comment_list += '<div id="talk_writer_free" >' +
-
-            // '<div id="talk_id">' +
-            // '<input type="image" alt="프로필 이미지" id="input_img_two">' +
-            // '</div>' +
-            '<div id="talk_comments">' +
-            '<div id="talk_contents_title_two">' +
-            '  <div id="id_two">' +
-            '<div id="ids_two">아이디</div>' +
-            '<div id="username_two" data-freeid=\'' + JSON.stringify(result) + '\'>' + result.username + '</div>' + // 작은 따옴표 사용
-            ' </div> ' +
-            '<input type="hidden" id="comment_number" value="' + result.comment_number + '">' +
-
-            '<div id="write_time_two">' +
-            '<div id="write_two">작성시간</div>' +
-            '<div id="comment_date_two">' + result.comment_date + '</div>' +
-            '</div>' +
-            '</div>' +
-            ' <div id="talk_contents_content">' + result.comment + '<label id="label">' +
-
-            '</label>' +
-            '</div>' +
-            '</div>' +
-            ' </div>'
+        const $idBox = $('<div id="id_two">')
+            .append($('<div id="ids_two">').text("아이디"))
+            .append($('<div id="username_two">').text(result.username));
+        const $timeBox = $('<div id="write_time_two">')
+            .append($('<div id="write_two">').text("작성시간"))
+            .append($('<div id="comment_date_two">').text(result.comment_date));
+        const $title = $('<div id="talk_contents_title_two">')
+            .append($idBox)
+            .append($('<input type="hidden" id="comment_number">').val(result.comment_number))
+            .append($timeBox);
+        const $content = $('<div id="talk_contents_content">')
+            .text(result.comment)
+            .append('<label id="label"></label>');
+        $list.append(
+            $('<div id="talk_writer_free">').append($('<div id="talk_comments">').append($title).append($content))
+        );
     });
-    $("#comment_two").append(movie_comment_list);
-    console.log(movie_comment_list)
 }
 
 // 'beforeend'를 추가하여 HTML을 추가 댓글 쓰기 기능들
@@ -120,10 +109,8 @@ talk_button_free.onclick = function (event) {
         url: `/api/free-posts/${encodeURIComponent(his)}/comments`,
         contentType: "application/json",
         data: JSON.stringify({
+            // 작성자(username)는 서버가 로그인 사용자로 채운다
             comment: textarea.value, // textarea의 값을 가져옵니다.
-            comment_date: write_time.innerText, // 작성 시간을 가져옵니다 (innerText 사용).
-            username: username_user.value, // user_id의 값을 가져옵니다.
-            user_image: userimage, // user_image의 값을 가져옵니다.
             free_number: his
         }),
         // data:JSON.stringify(data),
@@ -132,10 +119,13 @@ talk_button_free.onclick = function (event) {
             let url = `/community/free-posts/${encodeURIComponent(his)}`;
             location.href = url; // 페이지 이동
         },
-        error: function (response) {
+        error: function (xhr) {
+            if (xhr.status === 401) {
+                alert("로그인 후 댓글을 쓸 수 있습니다.");
+                location.href = "/auth/login";
+                return;
+            }
             alert("다시 시도하세요");
-            console.log(data); // 데이터 확인
-
         }
     });
 }

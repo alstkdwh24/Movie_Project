@@ -9,7 +9,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import com.example.movie.SecuritySet.CurrentUser;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +22,7 @@ import java.util.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
+import java.security.Principal;
 import java.util.ArrayList;
 
 @Controller
@@ -91,7 +95,8 @@ public class EventController {
     }
 
     @PostMapping("/community/free-posts")
-    public String Gallery_free_board(EventVO vo, RedirectAttributes ra) {
+    public String Gallery_free_board(EventVO vo, Principal principal, RedirectAttributes ra) {
+        vo.setUsername(loginName(principal)); // 작성자는 폼 값이 아니라 로그인 사용자
         int result = eventService.gallery_free_board(vo);
         if (result == 1) {
             ra.addFlashAttribute("msg", "정상적으로 처리하였습니다.");
@@ -204,6 +209,7 @@ public class EventController {
 
 
 
+        model.addAttribute("roles", session.getAttribute("roles")); // 관리자에게 삭제 버튼을 보이려고
         EventVO vo = eventService.gSelect(g_number);//공지사항 글 보기
         model.addAttribute("vo", vo);
         return "movie/community/g_detail";
@@ -212,19 +218,24 @@ public class EventController {
 
     @GetMapping("/community/free-posts/{freeNumber}/edit")
     public String free_detail_update_int(@PathVariable("freeNumber") Integer free_number, Model
-            model, RedirectAttributes ra, HttpSession session) {
+            model, RedirectAttributes ra, HttpSession session, Principal principal) {
+        EventVO vo = eventService.free_detail_update_select(free_number);
+        requireAuthor(vo, principal);
         UserDetails userDetails = (UserDetails) session.getAttribute("user");
         model.addAttribute("userSession", userDetails);
-        EventVO vo = eventService.free_detail_update_select(free_number);
         model.addAttribute("vo", vo);
 
         return "movie/community/free_board_writer_update";
     }
 
     @GetMapping("/community/notices/{gNumber}/edit")
-    public String g_update(@PathVariable("gNumber") Integer g_number, Model model, HttpSession session) {
+    public String g_update(@PathVariable("gNumber") Integer g_number, Model model, HttpSession session, Principal principal) {
 
+        // 공지는 관리자만 수정한다(MovieConfig). 예전에 일반 회원이 쓴 공지도 관리자가 고칠 수 있게 작성자 검사는 하지 않는다
         EventVO vo = eventService.g_update(g_number);
+        if (vo == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
         model.addAttribute("vo", vo);
 
 
@@ -234,18 +245,31 @@ public class EventController {
     }
 //    수정한 자유게시판 글 등록 로직
     @PostMapping("/community/free-posts/{freeNumber}/edit")
-    public String free_board_writer_update_two(@PathVariable("freeNumber") Integer freeNumber, HttpSession session, Model model, EventVO vo){
+    public String free_board_writer_update_two(@PathVariable("freeNumber") Integer freeNumber, Principal principal, EventVO vo){
         vo.setFree_number(freeNumber); // 고칠 글 번호는 주소 기준
+        vo.setUsername(loginName(principal)); // 매퍼가 작성자 조건으로 고친다(남의 글이면 0건)
 
-        int resist=eventService.free_update_resist(vo);
-        if(resist == 1) {
-            UserDetails userDetails = (UserDetails) session.getAttribute("user");
-            model.addAttribute("userSession", userDetails);
-            return "redirect:/community/free-posts/" + freeNumber;
-        }else{
-            return "movie/community/freeboard";
+        if (eventService.free_update_resist(vo) != 1) {
+            requireAuthor(eventService.free_detail_update_select(freeNumber), principal); // 없으면 404, 남의 글이면 403
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        return "redirect:/community/free-posts/" + freeNumber;
+    }
+
+    @PostMapping("/community/free-posts/{freeNumber}/delete")
+    public String free_delete(@PathVariable("freeNumber") Integer freeNumber, Authentication authentication) {
+        boolean admin = CurrentUser.isAdmin(authentication);
+        EventVO vo = eventService.free_detail_update_select(freeNumber);
+        if (!admin) {
+            requireAuthor(vo, authentication);
+        } else if (vo == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+        if (!eventService.free_delete(freeNumber, loginName(authentication), admin)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+        return "redirect:/community/free-posts";
+    }
 
 
 
@@ -253,7 +277,8 @@ public class EventController {
 
 
     @PostMapping("/community/notices")
-    public String Gallery_g_board(EventVO vo, RedirectAttributes ra) {
+    public String Gallery_g_board(EventVO vo, Principal principal, RedirectAttributes ra) {
+        vo.setUsername(loginName(principal)); // 작성자는 폼 값이 아니라 로그인 사용자
         int result = eventService.gallery_g_board(vo);
         if (result == 1) {
             ra.addFlashAttribute("msg", "정상적으로 처리하였습니다.");
@@ -267,10 +292,45 @@ public class EventController {
 
 
 
+    // 공지 수정 저장(관리자만, MovieConfig). 고칠 글 번호는 주소 기준, 제목·내용만 바꾼다
+    @PostMapping("/community/notices/{gNumber}/edit")
+    public String g_update_resist(@PathVariable("gNumber") Integer gNumber, EventVO vo) {
+        vo.setG_number(gNumber);
+        if (eventService.g_update_resist(vo) != 1) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return "redirect:/community/notices/" + gNumber;
+    }
+
     @PostMapping("/community/notices/{gNumber}/delete")
-    public String g_delete(@PathVariable("gNumber") Integer g_number) {
-        eventService.g_delete(g_number);
+    public String g_delete(@PathVariable("gNumber") Integer g_number, Authentication authentication) {
+        if (eventService.g_delete(g_number, loginName(authentication), CurrentUser.isAdmin(authentication)) != 1) {
+            // 공지 삭제는 관리자만(MovieConfig)이라 보통 0건이면 없는 글(404). 규칙이 빠져도 매퍼가 작성자 조건으로 막는다
+            if (eventService.g_update(g_number) == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
         return "redirect:/community/notices";
+    }
+
+    /** MovieConfig 가 로그인을 요구하는 경로라 보통 null 이 아니다. 규칙이 빠져도 익명으로 처리되지 않게 401 */
+    private static String loginName(Principal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        return principal.getName();
+    }
+
+    /** 글이 없으면 404, 로그인 사용자가 작성자가 아니면 403 */
+    private static void requireAuthor(EventVO post, Principal principal) {
+        String username = loginName(principal);
+        if (post == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        if (!username.equals(post.getUsername())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
     }
 
 
