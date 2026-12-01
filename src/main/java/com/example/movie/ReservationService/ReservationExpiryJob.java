@@ -6,7 +6,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** 결제하지 않은 오래된 예약을 정리한다. 지우기 전에 포트원을 확인해, 이미 결제된 예약은 확정한다. */
+/**
+ * 결제하지 않은 오래된 예약을 정리한다. 지우기 전에 포트원을 확인해, 이미 결제된 예약은 확정한다.
+ * 서버가 여러 대면 이 작업도 서버마다 돈다. 새 라이브러리(ShedLock) 대신 예약 행마다 PENDING→EXPIRING
+ * 조건부 UPDATE로 선점해, 같은 예약은 한 서버만 처리한다(ReservationServiceImpl.expirePendingReservations).
+ */
 @Slf4j
 @Component
 public class ReservationExpiryJob {

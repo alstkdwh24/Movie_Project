@@ -128,7 +128,11 @@ public class ReservationServiceImpl implements ReservationService{
     public ExpiryResult expirePendingReservations(int minutes, int batchSize) {
         int confirmed = 0, released = 0, refunded = 0, skipped = 0;
         // 배치 작업이라 예약마다 포트원을 한 번씩 조회한다(건수는 batchSize로 제한)
-        for (ReservationVO r : reservationMapper.findExpiredPending(minutes, batchSize)) {
+        for (ReservationVO r : reservationMapper.findExpiredPending(minutes, STALE_CLAIM_MINUTES, batchSize)) {
+            // 서버가 여러 대면 같은 예약을 함께 집을 수 있다. 조건부 UPDATE로 선점한 서버만 처리한다
+            if (reservationMapper.claimExpiry(r.getReservation_number(), STALE_CLAIM_MINUTES) != 1) {
+                continue;
+            }
             try {
                 PortOnePayment payment = r.getPaymentId() == null ? null : portOneClient.getPayment(r.getPaymentId());
                 if (payment != null && payment.isPaid()) {
@@ -142,6 +146,7 @@ public class ReservationServiceImpl implements ReservationService{
                         continue;
                     }
                     if (refundUnrecorded(r.getPaymentId(), "결제 금액이 예약 금액과 다름") != PaymentCompleteResult.REFUNDED) {
+                        reservationMapper.releaseExpiryClaim(r.getReservation_number());
                         skipped++; // 환불이 안 됐으면 예약을 남겨 두고 다음 주기에 다시 본다
                         continue;
                     }
@@ -151,6 +156,7 @@ public class ReservationServiceImpl implements ReservationService{
             } catch (RuntimeException e) {
                 // 포트원 조회 실패 시 지우지 않는다(결제된 좌석을 풀어 버리지 않도록). 다음 주기에 다시 본다
                 log.warn("만료 처리 보류 reservation_number={} paymentId={}", r.getReservation_number(), r.getPaymentId(), e);
+                reservationMapper.releaseExpiryClaim(r.getReservation_number());
                 skipped++;
             }
         }
@@ -202,6 +208,7 @@ public class ReservationServiceImpl implements ReservationService{
     private void applyCancelled(String paymentId) {
         int reservations = reservationMapper.markReservationCancelledByPaymentId(paymentId);
         int payments = reservationMapper.markPaymentCancelled(paymentId);
+        reservationMapper.markRefundDone(paymentId);
         if (reservations + payments > 0) {
             log.info("포트원 취소 반영 paymentId={} 예약 {}건 결제 {}건", paymentId, reservations, payments);
         }
@@ -255,18 +262,34 @@ public class ReservationServiceImpl implements ReservationService{
         return refundUnrecorded(paymentId, "예약 시간이 지나 좌석이 해제됨");
     }
 
-    /** 결제 기록(movie_payment)에 없는 결제만 전액 취소한다. 이미 확정에 쓰인 결제는 건드리지 않는다. */
+    /**
+     * 결제 기록(movie_payment)에 없는 결제만 전액 취소한다. 이미 확정에 쓰인 결제는 건드리지 않는다.
+     * 브라우저 확정 요청과 웹훅이 동시에 와도 payment_refund 선점에 성공한 한 요청만 포트원 취소를 부른다.
+     */
     private PaymentCompleteResult refundUnrecorded(String paymentId, String reason) {
         if (!ReservationService.isServerPaymentId(paymentId) || reservationMapper.countPaymentRecords(paymentId) > 0) {
             return PaymentCompleteResult.NOT_PENDING;
         }
-        try {
-            portOneClient.cancelPayment(paymentId, reason);
+        if (!claimRefund(paymentId, reason)) {
+            return "REFUNDED".equals(reservationMapper.findRefundStatus(paymentId))
+                    ? PaymentCompleteResult.REFUNDED
+                    : PaymentCompleteResult.REFUND_IN_PROGRESS;
+        }
+        if (cancelAtPortOne(paymentId, reason)) {
+            reservationMapper.finishRefund(paymentId, "REFUNDED");
             log.info("결제 자동 취소 paymentId={} 사유={}", paymentId, reason);
             return PaymentCompleteResult.REFUNDED;
-        } catch (RuntimeException e) {
-            log.error("결제 자동 취소 실패, 수동 환불 필요 paymentId={} 사유={}", paymentId, reason, e);
-            return PaymentCompleteResult.REFUND_FAILED;
+        }
+        reservationMapper.finishRefund(paymentId, "REFUND_FAILED");
+        return PaymentCompleteResult.REFUND_FAILED;
+    }
+
+    /** 처음이면 INSERT로, 실패했거나 오래 멈춘 환불이면 조건부 UPDATE로 선점한다. 둘 다 아니면 다른 요청이 처리 중이거나 끝냈다 */
+    private boolean claimRefund(String paymentId, String reason) {
+        try {
+            return reservationMapper.insertRefundClaim(paymentId, reason) == 1;
+        } catch (DuplicateKeyException e) {
+            return reservationMapper.reclaimRefund(paymentId, STALE_CLAIM_MINUTES) == 1;
         }
     }
 

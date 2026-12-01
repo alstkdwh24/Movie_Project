@@ -63,7 +63,7 @@ public class RestPaymentController {
         return switch (result) {
             case COMPLETED -> ResponseEntity.status(HttpStatus.CREATED).build();
             case RESERVATION_NOT_FOUND -> ResponseEntity.notFound().build();
-            case NOT_PAID, NOT_PENDING -> ResponseEntity.status(HttpStatus.CONFLICT).build();
+            case NOT_PAID, NOT_PENDING, REFUND_IN_PROGRESS -> ResponseEntity.status(HttpStatus.CONFLICT).build();
             case REFUNDED -> ResponseEntity.status(HttpStatus.GONE).build();
             case REFUND_FAILED -> ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
         };
@@ -125,8 +125,8 @@ public class RestPaymentController {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
         log.info("결제 웹훅 처리 paymentId={} 결과={}", paymentId, result);
-        // 환불 실패만 재전송을 받는다. 다시 와도 이미 취소된 결제는 PAID가 아니라 중복 취소되지 않는다
-        return result == PaymentCompleteResult.REFUND_FAILED
+        // 환불 실패·다른 요청이 환불 중이면 재전송을 받는다(다시 와도 환불 선점 기록 때문에 포트원 취소는 한 번만 부른다)
+        return result == PaymentCompleteResult.REFUND_FAILED || result == PaymentCompleteResult.REFUND_IN_PROGRESS
                 ? ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build()
                 : ResponseEntity.ok().build();
     }
