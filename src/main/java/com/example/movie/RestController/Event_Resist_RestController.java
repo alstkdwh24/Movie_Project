@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +19,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URLConnection;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -35,8 +33,6 @@ public class Event_Resist_RestController {
     private String uploadPath;
 
 
-    @Autowired
-    private ResourceLoader resourceLoader;
 
     public String UploadPaths;
 
@@ -124,25 +120,7 @@ public class Event_Resist_RestController {
     @GetMapping("/images/events/{filePath}/{movie_filename}")
     public ResponseEntity<Resource> event_image_list_saveFile( @PathVariable String filePath,
                                                               @PathVariable String movie_filename) throws IOException {
-        UploadFiles.requireSafeSegment(filePath);
-        UploadFiles.requireSafeSegment(movie_filename);
-//        Path path= Path.of("C:/Users/alstk/2course/JAVA/portfolio_project/movie_resist/files/"+ filePath + "/"+ movie_filename);
-        String path = "classpath:/static/css/uploadImage/files/" + filePath + "/" + movie_filename;
-        Resource resource = resourceLoader.getResource(path);//            String path="\"/resources/static/css/uploadImage/files/" + filePath +"/" + movie_filename;
-//        File file= resource.toFile();
-        // 파일 이름 가져오기
-        String fileName = resource.getFilename();
-
-        // 확장자 기반으로 MIME 타입 설정
-        String mimeType = URLConnection.guessContentTypeFromName(fileName);
-     if (mimeType == null) {
-        mimeType = "application/octet-stream"; // 기본 MIME 타입
-    }
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(mimeType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + fileName + "\"")
-                .body(resource);
-
+        return UploadFiles.imageResponse(uploadPath, filePath, movie_filename);
     }
 
 }
