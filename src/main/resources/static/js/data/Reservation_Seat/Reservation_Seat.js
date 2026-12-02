@@ -56,16 +56,35 @@ let chair = document.querySelectorAll(".chair");
 
 
 chair.forEach(function (chairElement) {
-
+    chairElement.setAttribute('role', 'button');
+    chairElement.setAttribute('tabindex', '0');
+    chairElement.setAttribute('aria-pressed', 'false');
 
     chairElement.addEventListener('click', function () {
+        // 예약 완료 좌석(.is-taken)은 선택 불가
+        if (chairElement.classList.contains('is-taken')) return;
 
+        // 한 좌석만 선택 상태로 유지
+        chair.forEach(function (el) {
+            el.classList.remove('selected');
+            el.setAttribute('aria-pressed', 'false');
+        });
+        chairElement.classList.add('selected');
+        chairElement.setAttribute('aria-pressed', 'true');
 
-        document.getElementById("chair_value").value = chairElement.getAttribute('value'); // 클릭된 의자 값 가져오기
+        const seatValue = chairElement.getAttribute('value');
+        document.getElementById("chair_value").value = seatValue; // 클릭된 의자 값 가져오기
 
+        seat_resist.textContent = seatValue + " 좌석 선택 완료";
         seat_resist.style.display = "flex"
+    });
 
-
+    // 키보드(Enter/Space)로도 선택
+    chairElement.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            chairElement.click();
+        }
     });
 });
 
@@ -136,7 +155,7 @@ seat_resist.onclick = function () {
                 sessionStorage.removeItem("time")
             },
             error: function (response) {
-                alert("다시 시도하세요");
+                alert(response.status === 409 ? "이미 예매된 좌석입니다" : "다시 시도하세요");
                 sessionStorage.removeItem("place");
                 sessionStorage.removeItem("time")
             }

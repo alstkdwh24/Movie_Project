@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
 <!--    제이쿼리-->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
@@ -49,31 +50,33 @@
     <!--    미니메뉴 모달-->
     <link rel="stylesheet" href="/css/mains/main_imin_menu.css">
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JCGX MEMBER LOGIN</title>
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
 </head>
 <body>
-<form class="over_flow" name="login_form" method="post" th:action="@{/auth/login}">
-
-    <!--소메뉴  div-->
-    <div th:replace="movie/sub_menu-fragment/sub_menu_fragment :: article_divs"></div>
+<!--소메뉴  div: 다른 화면과 같은 위치·폭이 되도록 form(가운데 정렬 flex) 밖에 둔다-->
+<div th:replace="movie/sub_menu-fragment/sub_menu_fragment :: article_divs"></div>
+<form class="over_flow" name="login_form" method="post" action="/auth/login">
 
     <div class="login_div">
         <div class="login_title"><h2 class="h2_title">LOGIN</h2></div>
         <div class="login_id_pw">
-            <div class="login_input"><input type="text" name="username" class="input_black"></div>
-            <div class="login_input"><input type="password" name="pw" class="input_black"></div>
-            <div th:type="hidden" id="hidden"><input type="hidden" class="hidden" >[[${msg}]]</div>
+            <div class="login_input"><input type="text" name="username" class="input_black" placeholder="아이디" aria-label="아이디" autocomplete="username"></div>
+            <div class="login_input"><input type="password" name="pw" class="input_black" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password"></div>
+            <p class="login_msg" role="alert" th:if="${msg}" th:text="${msg}"></p>
             <div class="login_button">
                 <div class="big_button">
                     <button id="login_button"><h3>LOGIN</h3></button>
                 </div>
                 <div class="small_button">
 
-                    <button class="login_buttonss"><img id="img_kakao" src="/css/img/icon/kakao_login_medium_narrow.png"
-                                                        alt=""></button>
-                    <button class="login_buttonss"><img id="img_naver"
+                    <!-- 카카오·네이버 로그인 서버 처리는 아직 master에 없다(new_movie에서 2단계로 옮김) -->
+                    <button type="button"  class="login_buttonss"><img id="img_kakao" src="/css/img/icon/kakao_login_medium_narrow.png"
+                                                        alt="카카오 로그인"></button>
+                    <button type="button"  class="login_buttonss"><img id="img_naver"
                                                         src="/css/img/2021_Login_with_naver_guidelines_Kr/btnG_완성형.png"
-                                                        alt=""></button>
+                                                        alt="네이버 로그인"></button>
 
 
                 </div>
@@ -119,8 +122,7 @@
 <script src="/js/modal/chat_modal.js"></script>
 
 
-<!--로그인 모달-->
-<script src="/js/login/login.js"></script>
+
 
 <!--글등록 모달-->
 <script src="/js/resist_image_file/resist_modal.js"></script>

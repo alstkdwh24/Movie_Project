@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
+<html lang="ko" class="cinema-home" xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 반응형 추가 -->
+
 
     <!--    &#45;&#45;css파일-->
 
@@ -50,10 +51,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <title></title>
+    <title>JCGX | 오늘의 영화, 특별한 순간</title>
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
 
 </head>
-<body>
+<body class="cinema-home">
+<a class="cinema-skip" href="#main-content">영화 목록으로 바로가기</a>
+<header th:replace="~{movie/mains_fragment/site_header :: header(true)}"></header>
+<nav th:replace="~{movie/mains_fragment/site_header :: tabbar}"></nav>
 <div class="overflow">
     <div th:replace="movie/mains_fragment/mains_menus.html :: article_div">
 
@@ -61,19 +66,29 @@
     <div th:replace="movie/mains_fragment/modal/mains_menu_modal.html :: mains_menu_modal"></div>
 
 </div>
-<section>
+<main id="main-content">
+<nav class="cinema-quick" aria-label="빠른 메뉴">
+    <a href="/reservations/new"><strong>빠른 예매</strong><span>영화·시간·좌석 선택</span></a>
+    <a href="/events"><strong>이벤트</strong><span>진행 중인 혜택</span></a>
+    <a href="/store"><strong>스토어</strong><span>팝콘·관람권·기프트</span></a>
+    <a href="/inquiries"><strong>고객 문의</strong><span>궁금한 점 남기기</span></a>
+</nav>
+<section aria-labelledby="now-showing-title">
     <div class="movie_list">
-        <div class="good_movie"></div>
+        <div class="cinema-heading">
+            <div><p class="cinema-eyebrow">NOW SHOWING</p><h1 id="now-showing-title">오늘, 어떤 영화를 볼까요?</h1></div>
+            <a class="cinema-link" href="/reservations/new">빠른 예매 <span aria-hidden="true">↗</span></a>
+        </div>
         <div class="movie_title">
             <div class="sort">
-                <div class="watch_movie" id="moving">상영중영화</div>
-                |
-                <div class="watch_movie" id="movie_watch">상영예정인영화</div>
+                <button type="button" class="watch_movie" id="moving">현재 상영작</button>
+                <button type="button" class="watch_movie" id="movie_watch">상영 예정작</button>
             </div>
         </div>
         <!-- 서버에서 HTML 문자열을 만들지 않고 제목을 th:text로 넣는다(예전 generateMovieHtml과 같은 마크업, 요소 사이 공백 없음) -->
         <div class="movie_title_ex"><th:block th:each="vo : ${movie_list}"><div class="movie_picture"><div class="movie_image"><div class='movie_movie'><div id="'movie_real_image'" class='movie_real_image'></div></div></div><div class="movie_gle" th:text="${vo.movie_title}"></div></div></th:block>
         </div>
+        <p class="cinema-empty" th:if="${#lists.isEmpty(movie_list)}">현재 상영 중인 영화가 없습니다. 상영 일정이 등록되면 이곳에 표시됩니다.</p>
 
     </div>
     <div class="secrete_div" th:each="vo : ${movie_list}">
@@ -102,10 +117,10 @@
 
 <div th:replace="movie/mains_fragment/mains_fragment.html :: mains_fragment"></div><!--영화관 이벤트-->
 <div th:replace="movie/shops/movie_store.html :: movie_SHOP"></div>
+</main>
 <div th:replace="movie/mains_fragment/modal/mains_bottom.html :: mains_bottom">
 </div>
 
-<div th:replace="movie/mains_fragment/modal/mains_menu_modal_important :: important"></div>
 <div th:replace="movie/mains_fragment/modal/mains_chat_modal :: chat"></div>
 <div th:replace="movie/mains_fragment/modal/mains_modal :: mains_modal"></div>
 <div th:replace="movie/mains_fragment/modal/mains_search_modal :: mains_search_modal"></div>
@@ -123,6 +138,7 @@
 
 <script src="/js/modal/chat_modal.js"></script>
 <script src="/js/slide/slide.js"></script>
+<script src="/js/modal/momo_modal.js"></script>
 <script src="/js/modal/menu_modal.js"></script>
 
 <!--영화등록 이미지 불러오는 js-->

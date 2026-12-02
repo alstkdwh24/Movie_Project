@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
 <!--구글폰트-->
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@40,400,0,0"/>
@@ -36,7 +37,9 @@
     <link rel="stylesheet" href="/css/login/login(menu).css">
     <link rel="stylesheet" href="/css/login/login.css">
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>영화 정보 | JCGX</title>
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
 </head>
 <body>
 <!--커뮤니티 모닿div-->
@@ -44,6 +47,17 @@
 <!--소메뉴  div-->
 
 <div th:replace="movie/sub_menu-fragment/sub_menu_fragment :: article_divs"></div>
+
+<!-- 영화 정보는 아직 데이터가 없어, 빈 화면 대신 안내와 이동 링크를 둔다 -->
+<main class="info_empty">
+    <p class="info_empty_eyebrow">MOVIE INFO</p>
+    <h1>영화 정보를 준비하고 있어요</h1>
+    <p class="info_empty_desc">상영작 상세 정보는 곧 이곳에서 볼 수 있습니다.<br>지금은 상영작 목록과 예매를 이용해 주세요.</p>
+    <div class="info_empty_actions">
+        <a class="info_empty_primary" href="/reservations/new">예매하기</a>
+        <a class="info_empty_secondary" href="/">상영작 보기</a>
+    </div>
+</main>
 
 <!--채팅 모달div-->
 <div th:replace="movie/mains_fragment/modal/mains_chat_modal :: chat"></div>
