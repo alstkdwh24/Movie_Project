@@ -100,8 +100,9 @@ public class ReservationServiceImpl implements ReservationService{
         if (payment == null || !payment.isPaid()) {
             return PaymentCompleteResult.NOT_PAID;
         }
-        if (!sameAmount(payment.totalAmount(), reservation.getReservation_price())) {
-            log.warn("결제 금액 불일치 paymentId={} 포트원={} 예약={}", paymentId, payment.totalAmount(), reservation.getReservation_price());
+        if (!sameAmount(payment, reservation.getReservation_price())) {
+            log.warn("결제 금액 불일치 paymentId={} 포트원={} {} 예약={}", paymentId, payment.totalAmount(), payment.currency(),
+                    reservation.getReservation_price());
             return refundUnrecorded(paymentId, "결제 금액이 예약 금액과 다름");
         }
 
@@ -143,7 +144,7 @@ public class ReservationServiceImpl implements ReservationService{
             try {
                 PortOnePayment payment = r.getPaymentId() == null ? null : portOneClient.getPayment(r.getPaymentId());
                 if (payment != null && payment.isPaid()) {
-                    if (sameAmount(payment.totalAmount(), r.getReservation_price())) {
+                    if (sameAmount(payment, r.getReservation_price())) {
                         // 결제는 끝났는데 확정 요청이 오지 않은 예약(결제 직후 창을 닫음 등) → 지우지 않고 확정
                         if (confirmInTransaction(r.getUsername(), r.getPaymentId(), r) == PaymentCompleteResult.COMPLETED) {
                             confirmed++;
@@ -180,9 +181,12 @@ public class ReservationServiceImpl implements ReservationService{
         if ("PAID".equals(reservation.getStatus())) {
             Optional<LocalDateTime> start = ShowTimes.parse(reservation.getMovie_time());
             if (start.isEmpty()) {
-                log.warn("상영 시간에 날짜가 없어 기한 확인 없이 취소 진행 reservation_number={} movieTime='{}'",
+                // movie_time은 클라이언트가 보낸 값이라 날짜가 없으면 상영이 지났는지 알 수 없다 → 환불하지 않는다
+                log.warn("상영 시간에 날짜가 없어 취소 거부 reservation_number={} movieTime='{}'",
                         reservationNumber, ShowTimes.forLog(reservation.getMovie_time()));
-            } else if (!start.get().isAfter(ShowTimes.now())) {
+                return CancelResult.SHOW_TIME_UNKNOWN;
+            }
+            if (!start.get().isAfter(ShowTimes.now())) {
                 return CancelResult.SHOW_STARTED;
             }
         }
@@ -329,9 +333,9 @@ public class ReservationServiceImpl implements ReservationService{
         return PaymentCompleteResult.COMPLETED;
     }
 
-    private boolean sameAmount(long paidAmount, String reservationPrice) {
+    private boolean sameAmount(PortOnePayment payment, String reservationPrice) {
         try {
-            return paidAmount == Long.parseLong(reservationPrice.trim());
+            return payment.paidKrw(Long.parseLong(reservationPrice.trim()));
         } catch (NumberFormatException | NullPointerException e) {
             return false;
         }
@@ -345,24 +349,7 @@ public class ReservationServiceImpl implements ReservationService{
     @Override
     public ArrayList<PaymentVO> getPayment_report(String username) {
         ArrayList<PaymentVO> payments = reservationMapper.getPayment_report(username);
-        payments.forEach(p -> p.setShow_started(ShowTimes.hasStarted(p.getMovie_time())));
+        payments.forEach(p -> p.setShow_started(ShowTimes.cancelClosed(p.getMovie_time())));
         return payments;
     }
-
-    @Override
-    public ReservationVO paymentId_same(String username, String paymentId) {
-        return reservationMapper.paymentId_same(username,paymentId);
-    }
-
-    @Override
-    public int paymentIdSave(PaymentIdVO vo) {
-        return reservationMapper.paymentIdSave(vo);
-    }
-
-    @Override
-    public int movie_payment_paymentId(PaymentVO vo) {
-        return reservationMapper.movie_payment_paymentId(vo);
-    }
-
-
 }

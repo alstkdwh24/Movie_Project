@@ -42,9 +42,9 @@ public final class ShowTimes {
         return Optional.empty();
     }
 
-    /** 날짜가 있고 그 시각이 지났으면 true. 읽지 못하면 false(거부하지 않는다) */
-    public static boolean hasStarted(String movieTime) {
-        return parse(movieTime).map(start -> !start.isAfter(now())).orElse(false);
+    /** 상영이 시작됐거나 날짜를 읽지 못하면 true(셀프 취소 불가). 취소 API와 같은 기준이다 */
+    public static boolean cancelClosed(String movieTime) {
+        return parse(movieTime).map(start -> !start.isAfter(now())).orElse(true);
     }
 
     /** 사용자 값이라 줄바꿈을 지우고 50자로 잘라 로그 한 줄에 남긴다 */

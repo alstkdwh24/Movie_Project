@@ -127,9 +127,19 @@ class ReservationPaymentSafetyTest {
     // ---- 결제 확정 ----
 
     @Test
+    void 포트원_결제_통화가_원화가_아니면_금액이_같아도_환불하고_410_저장하지_않는다() {
+        insertReservation("alice", RSV_MISMATCH, "PENDING", 0);
+        when(portOne.getPayment(RSV_MISMATCH)).thenReturn(new PortOnePayment("PAID", 1000, "USD"));
+
+        assertThat(complete(RSV_MISMATCH, "alice")).isEqualTo(HttpStatus.GONE);
+        verify(portOne).cancelPayment(eq(RSV_MISMATCH), anyString());
+        assertThat(rows("movie_payment")).isZero();
+    }
+
+    @Test
     void 포트원_결제_금액이_예약_금액과_다르면_환불하고_410_저장하지_않는다() {
         insertReservation("alice", RSV_MISMATCH, "PENDING", 0);
-        when(portOne.getPayment(RSV_MISMATCH)).thenReturn(new PortOnePayment("PAID", 100));
+        when(portOne.getPayment(RSV_MISMATCH)).thenReturn(new PortOnePayment("PAID", 100, "KRW"));
 
         assertThat(complete(RSV_MISMATCH, "alice")).isEqualTo(HttpStatus.GONE);
         verify(portOne).cancelPayment(eq(RSV_MISMATCH), anyString());
@@ -142,7 +152,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 결제창에_있는_사이_예약이_만료로_지워졌으면_자동_환불하고_410() {
         // 예약 행은 이미 만료 작업이 지웠고, 포트원에는 결제가 완료돼 있다
-        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(complete(RSV_GONE, "alice")).isEqualTo(HttpStatus.GONE);
         verify(portOne).cancelPayment(eq(RSV_GONE), anyString());
@@ -152,7 +162,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 이미_확정에_쓰인_결제와_서버가_만들지_않은_예전_결제는_환불하지_않는다() {
         jdbc.update("insert into movie_payment(username, paymentId, reservation_price) values ('alice', ?, '1000')", RSV_USED);
-        when(portOne.getPayment(anyString())).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(anyString())).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(complete(RSV_USED, "bob")).isEqualTo(HttpStatus.CONFLICT);
         assertThat(complete("12345678", "bob")).isEqualTo(HttpStatus.NOT_FOUND);
@@ -167,7 +177,7 @@ class ReservationPaymentSafetyTest {
 
     @Test
     void 자동_환불이_실패하면_502() {
-        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
         doThrow(new RestClientException("timeout")).when(portOne).cancelPayment(eq(RSV_GONE), anyString());
 
         assertThat(complete(RSV_GONE, "alice")).isEqualTo(HttpStatus.BAD_GATEWAY);
@@ -176,7 +186,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 포트원에서_결제가_PAID가_아니면_409() {
         insertReservation("alice", "pay-1", "PENDING", 0);
-        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("READY", 1000));
+        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("READY", 1000, "KRW"));
 
         assertThat(complete("pay-1", "alice")).isEqualTo(HttpStatus.CONFLICT);
         assertThat(rows("movie_payment")).isZero();
@@ -185,7 +195,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 결제와_금액이_맞으면_201이고_예약은_PAID_결제는_DB_금액으로_저장() {
         insertReservation("alice", "pay-1", "PENDING", 0);
-        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(complete("pay-1", "alice")).isEqualTo(HttpStatus.CREATED);
         assertThat(statusOf("pay-1")).isEqualTo("PAID");
@@ -203,7 +213,7 @@ class ReservationPaymentSafetyTest {
         // 예전 데이터처럼 이미 결제 기록이 있는 paymentId로 새 예약이 남아 있는 경우
         insertReservation("bob", "pay-2", "PENDING", 0);
         jdbc.update("insert into movie_payment(username, paymentId, reservation_price) values ('alice', 'pay-2', '1000')");
-        when(portOne.getPayment("pay-2")).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment("pay-2")).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(complete("pay-2", "bob")).isEqualTo(HttpStatus.CONFLICT);
         assertThat(rows("movie_payment")).isEqualTo(1);
@@ -230,7 +240,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 결제_후_창을_닫아도_웹훅으로_확정되고_늦게_온_브라우저_요청도_성공() throws Exception {
         insertReservation("alice", RSV_WEBHOOK, "PENDING", 0);
-        when(portOne.getPayment(RSV_WEBHOOK)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_WEBHOOK)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(webhook("Transaction.Paid", RSV_WEBHOOK, true)).isEqualTo(HttpStatus.OK);
         assertThat(statusOf(RSV_WEBHOOK)).isEqualTo("PAID");
@@ -244,7 +254,7 @@ class ReservationPaymentSafetyTest {
 
     @Test
     void 예약이_만료로_지워진_뒤_결제_웹훅이_오면_환불() throws Exception {
-        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(webhook("Transaction.Paid", RSV_GONE, true)).isEqualTo(HttpStatus.OK);
         verify(portOne).cancelPayment(eq(RSV_GONE), anyString());
@@ -252,7 +262,7 @@ class ReservationPaymentSafetyTest {
 
     @Test
     void 웹훅_환불이_실패하면_503으로_재전송을_받는다() throws Exception {
-        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
         doThrow(new RestClientException("timeout")).when(portOne).cancelPayment(eq(RSV_GONE), anyString());
 
         assertThat(webhook("Transaction.Paid", RSV_GONE, true)).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
@@ -309,7 +319,7 @@ class ReservationPaymentSafetyTest {
         insertReservation("alice", "rsv-paid", "PENDING", 11);   // 결제 후 창을 닫아 확정 요청이 안 온 예약
         insertReservation("alice", "rsv-unpaid", "PENDING", 11); // 결제하지 않은 예약
         insertReservation("alice", "rsv-error", "PENDING", 11);  // 포트원 조회 실패
-        when(portOne.getPayment("rsv-paid")).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment("rsv-paid")).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
         when(portOne.getPayment("rsv-unpaid")).thenReturn(null);
         when(portOne.getPayment("rsv-error")).thenThrow(new RestClientException("timeout"));
 
@@ -323,11 +333,23 @@ class ReservationPaymentSafetyTest {
         assertThat(statusOf("rsv-error")).isEqualTo("PENDING"); // 선점을 풀어 다음 주기에 다시 본다
     }
 
+    @Test
+    void 만료_작업도_원화가_아닌_결제는_확정하지_않고_환불한다() {
+        insertReservation("alice", RSV_MISMATCH, "PENDING", 11);
+        when(portOne.getPayment(RSV_MISMATCH)).thenReturn(new PortOnePayment("PAID", 1000, "USD"));
+
+        ExpiryResult result = service.expirePendingReservations(10, 100);
+
+        assertThat(result.refunded()).isEqualTo(1);
+        verify(portOne).cancelPayment(eq(RSV_MISMATCH), anyString());
+        assertThat(rows("movie_payment")).isZero();
+    }
+
     // ---- 환불·만료 중복 실행 ----
 
     @Test
     void 브라우저와_웹훅이_동시에_같은_고아_결제를_환불해도_포트원_취소는_1번() throws Exception {
-        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
         doAnswer(inv -> {
             Thread.sleep(100);
             return null;
@@ -360,7 +382,7 @@ class ReservationPaymentSafetyTest {
 
     @Test
     void 자동_환불이_실패하면_REFUND_FAILED로_남고_웹훅_재전송으로_다시_시도한다() throws Exception {
-        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment(RSV_GONE)).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
         doThrow(new RestClientException("timeout")).doNothing().when(portOne).cancelPayment(eq(RSV_GONE), anyString());
 
         assertThat(webhook("Transaction.Paid", RSV_GONE, true)).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
@@ -421,7 +443,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 만료_작업이_확인하는_중에도_결제가_끝났으면_확정된다() {
         insertReservation("alice", "pay-1", "EXPIRING", 11);
-        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("PAID", 1000));
+        when(portOne.getPayment("pay-1")).thenReturn(new PortOnePayment("PAID", 1000, "KRW"));
 
         assertThat(complete("pay-1", "alice")).isEqualTo(HttpStatus.CREATED);
         assertThat(statusOf("pay-1")).isEqualTo("PAID");
@@ -515,7 +537,7 @@ class ReservationPaymentSafetyTest {
     void 포트원_취소_응답이_실패여도_조회해서_이미_취소됐으면_성공으로_본다() {
         int number = insertPaid("alice", RSV_PAID, "A-1");
         doThrow(new RestClientException("already cancelled")).when(portOne).cancelPayment(eq(RSV_PAID), anyString());
-        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000));
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000, "KRW"));
 
         assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
         assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
@@ -535,7 +557,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 취소_웹훅은_포트원에서_취소를_확인하고_여러_번_와도_같은_결과() throws Exception {
         insertPaid("alice", RSV_PAID, "A-1");
-        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000));
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000, "KRW"));
 
         assertThat(webhook("Transaction.Cancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
         String cancelledAt = jdbc.queryForObject("select cancelled_at from movie_payment where paymentId=?", String.class, RSV_PAID);
@@ -551,7 +573,7 @@ class ReservationPaymentSafetyTest {
     @Test
     void 부분_취소_웹훅은_좌석을_풀지_않고_조회_실패면_503() throws Exception {
         insertPaid("alice", RSV_PAID, "A-1");
-        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("PARTIAL_CANCELLED", 1000))
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("PARTIAL_CANCELLED", 1000, "KRW"))
                 .thenThrow(new RestClientException("timeout"));
 
         assertThat(webhook("Transaction.PartialCancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
@@ -587,17 +609,22 @@ class ReservationPaymentSafetyTest {
     }
 
     @Test
-    void 상영_시간에_날짜가_없는_예약은_기한_확인_없이_취소된다() {
+    void 상영_시간에_날짜가_없는_예약은_취소하면_409이고_포트원을_부르지_않는다() {
         int number = insertPaidAt("alice", RSV_PAID, "A-1", "\n10:00\n   ");
 
-        assertThat(cancel(number, "alice")).isEqualTo(HttpStatus.OK);
-        assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
+        org.springframework.http.ResponseEntity<java.util.Map<String, String>> response =
+                reservationApi.cancelPaidReservation(number, user("alice"));
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+        assertThat(response.getBody()).containsEntry("status", "SHOW_TIME_UNKNOWN");
+        verifyNoInteractions(portOne);
+        assertThat(statusOf(RSV_PAID)).isEqualTo("PAID");
     }
 
     @Test
     void 포트원_콘솔_취소_웹훅은_상영이_지났어도_반영한다() throws Exception {
         insertPaidAt("alice", RSV_PAID, "A-1", "2020-01-01 10:00");
-        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000));
+        when(portOne.getPayment(RSV_PAID)).thenReturn(new PortOnePayment("CANCELLED", 1000, "KRW"));
 
         assertThat(webhook("Transaction.Cancelled", RSV_PAID, true)).isEqualTo(HttpStatus.OK);
         assertThat(statusOf(RSV_PAID)).isEqualTo("CANCELLED");
@@ -650,7 +677,7 @@ class ReservationPaymentSafetyTest {
                 .containsExactlyInAnyOrder(
                         org.assertj.core.groups.Tuple.tuple("A-1", true),
                         org.assertj.core.groups.Tuple.tuple("A-2", false),
-                        org.assertj.core.groups.Tuple.tuple("A-3", false)); // 날짜가 없으면 버튼을 두고 서버가 판단
+                        org.assertj.core.groups.Tuple.tuple("A-3", true)); // 날짜가 없으면 취소 API도 거부하므로 버튼을 숨긴다
     }
 
     // ---- 도우미 ----

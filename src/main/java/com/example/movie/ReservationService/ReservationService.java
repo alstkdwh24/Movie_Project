@@ -58,14 +58,4 @@ public interface ReservationService {
 
     ArrayList<PaymentVO> getPayment_report(String username);
 
-    ReservationVO paymentId_same(String username,String paymentId);
-
-
-    int paymentIdSave(PaymentIdVO vo);
-
-
-
-    int movie_payment_paymentId(PaymentVO vo);
-
-
 }

@@ -54,13 +54,4 @@ public interface ReservationMapper {
 
     ArrayList<PaymentVO> getPayment_report(String username);
 
-    ReservationVO paymentId_same(String username,String paymentId);
-//포트원을 데이터베이스에 저장
-    int paymentIdSave(PaymentIdVO vo);
-
-
-    int movie_payment_paymentId(PaymentVO vo);
-
-
-
 }
