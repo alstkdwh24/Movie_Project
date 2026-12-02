@@ -1,5 +1,7 @@
 package com.example.movie.util;
 
+import javax.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +17,7 @@ import java.util.Base64;
  * 포트원 V2 웹훅 서명 검증(Standard Webhooks 스펙).
  * 서명 대상은 "webhook-id.webhook-timestamp.본문", 키는 웹훅 시크릿(whsec_ 뒤 base64)을 디코딩한 값, HMAC-SHA256.
  */
+@Slf4j
 @Component
 public class PortOneWebhookVerifier {
 
@@ -24,6 +27,14 @@ public class PortOneWebhookVerifier {
 
     public PortOneWebhookVerifier(@Value("${portone.webhook-secret:}") String webhookSecret) {
         this.webhookSecret = webhookSecret;
+    }
+
+    /** 비어 있으면 웹훅이 처음 올 때에야 500으로 드러나므로 기동 로그에 남긴다(로컬 개발은 시크릿 없이 띄울 수 있게 막지는 않는다) */
+    @PostConstruct
+    void warnIfSecretMissing() {
+        if (webhookSecret.isBlank()) {
+            log.warn("portone.webhook-secret 설정이 없어 포트원 웹훅을 받으면 500으로 응답합니다");
+        }
     }
 
     public boolean verify(String id, String timestamp, String signatureHeader, String body) {

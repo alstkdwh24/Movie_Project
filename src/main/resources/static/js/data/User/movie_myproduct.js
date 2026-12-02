@@ -75,7 +75,7 @@ async function cancelReservation(reservationNumber, button) {
         alert("취소되었습니다. 환불은 카드사에 따라 며칠 걸릴 수 있습니다.");
     } else if (response.status === 409) {
         const body = await response.json().catch(() => ({}));
-        alert(body.status === "SHOW_STARTED" ? body.message : "이미 취소 중이거나 취소할 수 없는 예약입니다.");
+        alert(body.message || "이미 취소 중이거나 취소할 수 없는 예약입니다.");
     } else if (response.status === 502) {
         alert("환불 요청이 실패했습니다. 잠시 후 다시 시도해 주세요.");
     } else {

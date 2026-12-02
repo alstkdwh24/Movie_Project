@@ -7,6 +7,7 @@ public enum CancelResult {
     NOT_FOUND,          // 본인 예약이 없음(남의 예약 포함)
     NOT_PAID,           // 결제 전(PENDING·EXPIRING) 예약. 결제 전 취소는 DELETE를 쓴다
     IN_PROGRESS,        // 다른 요청이 취소 중
-    SHOW_STARTED,       // 상영 시작 후라 취소할 수 없음(movie_time에 날짜가 있을 때만 판단)
+    SHOW_STARTED,       // 상영 시작 후라 취소할 수 없음
+    SHOW_TIME_UNKNOWN,  // movie_time에 날짜가 없어 상영 전인지 알 수 없음 → 취소하지 않는다
     REFUND_FAILED       // 포트원 취소 실패. 다시 요청할 수 있다
 }

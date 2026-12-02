@@ -56,6 +56,8 @@ public class RestReservation {
             case NOT_PAID, IN_PROGRESS -> ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("status", result.name()));
             case SHOW_STARTED -> ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("status", "SHOW_STARTED", "message", "상영 시작 후에는 취소할 수 없습니다"));
+            case SHOW_TIME_UNKNOWN -> ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("status", "SHOW_TIME_UNKNOWN", "message", "상영 날짜를 확인할 수 없는 예매는 온라인으로 취소할 수 없습니다"));
             case REFUND_FAILED -> ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("status", "REFUND_FAILED"));
         };
     }
