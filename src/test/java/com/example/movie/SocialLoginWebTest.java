@@ -59,7 +59,7 @@ class SocialLoginWebTest {
     @ValueSource(strings = {"kakao_1", "naver_abc", "KAKAO_1", "kākao1", "ab", "has space", "under_score", "a2345678901234567890x", "아이디테스트"})
     void signup_disallowedUsername_rejected(String username) throws Exception {
         mvc.perform(post("/auth/signup").param("username", username).param("pw", "pw1234"))
-                .andExpect(redirectedUrl("/auth/login"))
+                .andExpect(redirectedUrl("/auth/signup"))
                 .andExpect(flash().attribute("msg", "사용할 수 없는 아이디입니다. 영문·숫자 4~20자로 입력해 주세요."));
         verify(loginService, never()).Login_join(any());
     }
@@ -107,6 +107,18 @@ class SocialLoginWebTest {
     void kakao_callback_noSavedState_rejectedWithoutLogin() throws Exception {
         mvc.perform(get("/auth/kakao/callback").param("code", "c").param("state", "any"))
                 .andExpect(redirectedUrl("/auth/login"));
+        verifyNoInteractions(socialLoginService);
+    }
+
+    @Test
+    void naver_callback_stateMismatch_rejectedWithoutLogin() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        session.setAttribute("naverOAuthState", "expected");
+
+        mvc.perform(get("/auth/naver/callback").param("code", "c").param("state", "forged").session(session))
+                .andExpect(redirectedUrl("/auth/login"))
+                .andExpect(flash().attribute("msg", "네이버 로그인에 실패했습니다."));
+        assertThat(session.getAttribute("naverOAuthState")).isNull(); // 한 번 쓴 state는 지운다
         verifyNoInteractions(socialLoginService);
     }
 }

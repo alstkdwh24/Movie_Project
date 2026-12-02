@@ -57,7 +57,7 @@ public class LoginController {
         if (username == null || !NORMAL_USERNAME.matcher(username).matches()
                 || SocialLoginService.isReservedUsername(username)) {
             ra.addFlashAttribute("msg", "사용할 수 없는 아이디입니다. 영문·숫자 4~20자로 입력해 주세요.");
-            return "redirect:/auth/login";
+            return "redirect:/auth/signup"; // 가입 화면으로 돌려보내 거부 사유를 보여 준다
         }
         int result =loginService.Login_join(vo);
         if(result ==1){
