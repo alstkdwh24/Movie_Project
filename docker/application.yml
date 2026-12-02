@@ -59,3 +59,12 @@ cloud:
       bucket: ${AWS_S3_BUCKET}
     stack:
       auto: false
+
+# 카카오·네이버 로그인(KakaoLoginController·NaverLoginController). 비어 있으면 버튼을 눌러도 "아직 설정되지 않았습니다"로 돌아온다
+spring.login:
+  KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:}
+  KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:}
+  KAKAO_REDIRECT_URI: ${KAKAO_REDIRECT_URI:}
+  NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:}
+  NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:}
+  NAVER_REDIRECT_URI: ${NAVER_REDIRECT_URI:}
