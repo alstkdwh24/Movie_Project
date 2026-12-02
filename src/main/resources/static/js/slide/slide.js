@@ -10,15 +10,15 @@ const sneak_close=document.querySelector(".sneak_close");
 const sneak_entry=document.querySelector(".sneak_entry")
 
 
+    // 슬라이드 이미지는 static/movie/img/hero/ 의 1920x720 가공본(원본은 movie/img/ 에 그대로 있음)
     const images = [
-        {img: "/movie/img/330px-a.jpg",trailer:"https://www.youtube.com/embed/Ko2NWhXI9e8?si=BSxIUcM6LXJibt61" },
-        {img:"/movie/img/7gpCBgpVPqdCIqb_G7-d2Y8bXmGj5Pwlv5aPEPbHUwLZvR_xgaq64Re0DrhgcBkTwypFgQ6F99mnTzqcMB4nQVOrJ9v0S6zO8C9eGJ_msAxUKvopb84R0FPJmcH3iPk7bwDaBMWH-PDIZtcfPFt7Ug.webp", trailer:"https://www.youtube.com/embed/iByssURPjmE?si=2ufWjjMjdN_G5kv7" },
-        {img:"/movie/img/201930189_1280.jpg",trailer: "https://www.youtube.com/embed/LU7ujHmsc-s?si=hRsxJsraMz9ZIq2k"},
-        {img:"/movie/img/K9uVM4dfQUtUEuZLwXhW1RDcKbA3z9saajgdSa4yXC9auIiGJUtKmKRlX5DBlsLzInndp8VLddsK1JCt1aiyNWAga_QEy6G_0l54TzAXD3nmYYznjMBPTgVQVESecjoNpB-qiSDFt-7qWYc8zEkBtA.webp",trailer: "https://www.youtube.com/embed/eOrNdBpGMv8?si=ffEACqqlaYPZHyWE"},
-        {img:"/movie/img/4w84T0Vao2O_uvFZwuxehrec3fgBt0PBETJa2-5dxghEL8tWr6VjzMHpPjKLH89fV_UwjShjQRZlOwP03FnmsV2WLzGJ9Cv5YHmLjN6lwi8CBQjXIqO2cm7gzHW42q-QFXjmt2Rl3O6b2WKM2lNaSA.webp",trailer: "https://www.youtube.com/embed/e78_CTFi_jQ?si=mFosWFOoTiWFDQ5b"},
-        {img:"/movie/img/f793ec0c-d54d-46a6-822b-48b3902fda29.jpg",trailer: "https://www.youtube.com/embed/b_bBb1PO_N0?si=7BxtBWZn4vunbkmH"},
-        {img:"/movie/img/door.jpeg",trailer:"https://www.youtube.com/embed/BBxtfGZodfo?si=xKv-UCxmEhXP1_U3" },
-        {img:"/movie/img/your_name.jpg",trailer: "https://www.youtube.com/embed/enRm-9qF2L8?si=j9sMFTkSCs2R0Yht"}];
+        {img: "/movie/img/hero/slide-1-avengers.jpg", trailer: "https://www.youtube.com/embed/Ko2NWhXI9e8?si=BSxIUcM6LXJibt61"},
+        {img: "/movie/img/hero/slide-2-lotr.jpg", trailer: "https://www.youtube.com/embed/iByssURPjmE?si=2ufWjjMjdN_G5kv7"},
+        {img: "/movie/img/hero/slide-3.jpg", trailer: "https://www.youtube.com/embed/LU7ujHmsc-s?si=hRsxJsraMz9ZIq2k"},
+        {img: "/movie/img/hero/slide-4.jpg", trailer: "https://www.youtube.com/embed/eOrNdBpGMv8?si=ffEACqqlaYPZHyWE"},
+        {img: "/movie/img/hero/slide-5.jpg", trailer: "https://www.youtube.com/embed/e78_CTFi_jQ?si=mFosWFOoTiWFDQ5b"},
+        {img: "/movie/img/hero/slide-6-suzume.jpg", trailer: "https://www.youtube.com/embed/BBxtfGZodfo?si=xKv-UCxmEhXP1_U3"},
+        {img: "/movie/img/hero/slide-7-yourname.jpg", trailer: "https://www.youtube.com/embed/enRm-9qF2L8?si=j9sMFTkSCs2R0Yht"}];
     let currentindex = 0;
 
     function showSlide(index) {
@@ -41,13 +41,15 @@ const sneak_entry=document.querySelector(".sneak_entry")
         trailer.src = images[currentImageIndex].trailer;
 
     }
-    sneak_close.onclick=function(){
+    // 닫을 때 src를 비워야 영상 소리가 계속 나지 않는다
+    function closeTrailer(){
         sneak_peek_movie_modalss.style.display="none";
+        trailer.src = "";
     }
+    sneak_close.onclick=closeTrailer;
     sneak_peek_movie_modalss.onclick=function(even){
         if(even.target === sneak_peek_movie_modalss){
-            sneak_peek_movie_modalss.style.display = "none";
-
+            closeTrailer();
         }
     }
 

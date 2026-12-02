@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head>
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
     <!--    로그린, 소메뉴 css-->
 
     <!--    mains css-->
@@ -39,6 +40,7 @@
 
 
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>JCGX MEMBER JOIN</title>
 </head>
 <body>
@@ -50,6 +52,8 @@
     <input type="hidden" name="ID_number">
 
     <div id="id_title"><h2 class="title_id">JOIN</h2></div>
+    <!-- 가입 거부 사유(예: 아이디 규칙) -->
+    <p class="login_msg" role="alert" th:if="${msg}" th:text="${msg}"></p>
     <div class="id">
         <div class="id_div"><h2 class="title_id">이름</h2></div>
 
@@ -63,7 +67,7 @@
     <div class="id">
         <div class="id_div"><h2 class="title_id">아이디</h2></div>
         <div class="id_input"><label>
-            <input type="text" name="username" class="input">
+            <input type="text" name="username" class="input" placeholder="영문·숫자 4~20자" maxlength="20">
         </label></div>
     </div>
 
@@ -148,8 +152,8 @@
 
 
     <div class="div_button">
-        <button class="botton_button" id="button_colors">SUBMIT</button>
-        <button class="botton_button" id="button_color">CANCEL</button>
+        <button class="botton_button" id="button_colors">가입하기</button>
+        <button class="botton_button" id="button_color">취소</button>
     </div>
 
 </form>
@@ -164,6 +168,7 @@
 
 <!--채팅 모달div-->
 <div th:replace="movie/mains_fragment/modal/mains_chat_modal :: chat"></div>
+<div th:replace="movie/mains_fragment/modal/mains_search_modal :: mains_search_modal"></div>
 
 
 <div th:replace="movie/login/joinModal/joinModal :: joinModal"></div>

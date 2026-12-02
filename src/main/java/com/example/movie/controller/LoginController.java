@@ -1,6 +1,7 @@
 package com.example.movie.controller;
 
 import com.example.movie.LoginService.LoginService;
+import com.example.movie.LoginService.SocialLoginService;
 import com.example.movie.commandVO.LoginVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -10,10 +11,13 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.regex.Pattern;
 
 @Controller
 @RequestMapping("/auth")
 public class LoginController {
+    private static final Pattern NORMAL_USERNAME = Pattern.compile("^[A-Za-z0-9]{4,20}$");
+
     @Autowired
     @Qualifier("loginService")
     private LoginService loginService;
@@ -47,6 +51,14 @@ public class LoginController {
 //회원가입 요청 
     @PostMapping("/signup")
     public String login_join(LoginVO vo, RedirectAttributes ra){
+        // 일반 가입 아이디는 영문·숫자만 허용한다. '_'가 없으니 kakao_·naver_ 같은 소셜 전용 아이디를 만들 수 없고,
+        // 악센트·전각 문자(예: kākao_1)가 DB 정렬 규칙(utf8mb4_0900_ai_ci)에서 소셜 아이디와 같게 비교되는 것도 막는다(계정 선점 방지).
+        String username = vo.getUsername();
+        if (username == null || !NORMAL_USERNAME.matcher(username).matches()
+                || SocialLoginService.isReservedUsername(username)) {
+            ra.addFlashAttribute("msg", "사용할 수 없는 아이디입니다. 영문·숫자 4~20자로 입력해 주세요.");
+            return "redirect:/auth/signup"; // 가입 화면으로 돌려보내 거부 사유를 보여 준다
+        }
         int result =loginService.Login_join(vo);
         if(result ==1){
             ra.addFlashAttribute("msg","정상적으로 처리하였습니다.");

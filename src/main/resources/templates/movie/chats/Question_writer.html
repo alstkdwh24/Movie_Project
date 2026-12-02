@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>문의 작성 | JCGX</title>
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
 
@@ -35,6 +36,7 @@
 <!--채팅모달 css-->
     <link rel="stylesheet" href="/css/mains/modal/chat_modal.css">
 
+    <link rel="stylesheet" href="/css/cinema-theme.css?v=20261111-15">
 </head>
 <body>
 <!--소메뉴 div-->
@@ -67,7 +69,7 @@
 <!--        <div class="big_content_file"></div>-->
         <div class="writer_button">
             <div class="button_bottom">
-                <button class="bottom_submit">SUBMIT</button>
+                <button class="bottom_submit">등록하기</button>
                 <button class="bottom_close">CLOSE</button>
             </div>
         </div>
@@ -80,6 +82,7 @@
 <div th:replace="movie/login/joinModal/realJoin :: realJoin"></div>
 <!--채팅 div-->
 <div th:replace="movie/mains_fragment/modal/mains_chat_modal :: chat"></div>
+<div th:replace="movie/mains_fragment/modal/mains_search_modal :: mains_search_modal"></div>
 
 <!--미니 메뉴-->
 <script src="/js/modal/menu_modal.js"></script>
@@ -89,6 +92,7 @@
 
 <!--채팅모달js-->
 <script src="/js/modal/chat_modal.js"></script>
+<script src="/js/modal/momo_modal.js"></script>
 <!--질문 모달-->
 <script src="/js/data/Question_writer.js"></script>
 
