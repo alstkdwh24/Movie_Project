@@ -66,7 +66,9 @@
                 // 화면 금액으로 결제를 요청하지만, 서버가 포트원 결제 금액을 DB 예약 금액과 다시 비교한다
                 totalAmount: parseInt(item.querySelector("#reservation_price").textContent, 10),
                 currency: "CURRENCY_KRW",
-                payMethod: "EASY_PAY", // 연결된 채널(간편결제 전용)이 EASY_PAY만 받는다. CARD면 결제창 호출이 400으로 거절됨
+                // KG이니시스 테스트 MID는 간편결제(EASY_PAY) 승인에서 "PG하위몰 사업자번호 오류"가 나 카드로 받는다.
+                // 채널을 간편결제 전용(카카오페이 등)으로 바꾸면 EASY_PAY여야 한다(아니면 결제창 호출이 400)
+                payMethod: "CARD",
                 redirectUrl: window.location.origin + window.location.pathname
             });
             if (payment == null) {
