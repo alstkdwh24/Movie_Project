@@ -61,7 +61,18 @@
 <div th:replace="movie/sub_menu-fragment/sub_menu_fragment :: article_divs"></div>
 <div id="Mypage">
     <input type="hidden" th:value="${userSession.username}" id="user">
-    <div id="Mypage_account">
+    <div class="Mypage_tabs" role="tablist" aria-label="마이페이지 메뉴">
+        <button type="button" role="tab" id="tab_account" aria-controls="Mypage_account" aria-selected="true">회원 수정</button>
+        <button type="button" role="tab" id="tab_payments" aria-controls="Mypage_payments" aria-selected="false" tabindex="-1">결제 내역</button>
+    </div>
+    <!-- 결제 내역(조회 전용). 목록은 Mypage_payments.js가 탭을 처음 열 때 /api/me/payments로 채운다 -->
+    <section id="Mypage_payments" role="tabpanel" aria-labelledby="tab_payments" hidden>
+        <h2 class="Mypage_titles">결제 내역</h2>
+        <p class="Mypage_desc" id="pay_summary">결제한 예매를 최근 순으로 보여 줍니다.</p>
+        <div id="pay_status" class="pay_status" role="status" aria-live="polite"></div>
+        <ul id="pay_list" class="pay_list"></ul>
+    </section>
+    <div id="Mypage_account" role="tabpanel" aria-labelledby="tab_account">
         <div id="add"></div>
 <!--        <div class="Mypage_titles"> 회원 수정</div>-->
 <!--        <div class="Mypage_input">-->
@@ -165,6 +176,9 @@
 <!--motify js-->
 
 <script src="/js/data/User/modify.js"></script>
+
+<!--마이페이지 탭·결제 내역 js-->
+<script src="/js/data/User/Mypage_payments.js"></script>
 
 <!--글등록 모달-->
 

@@ -141,3 +141,217 @@
         min-width: 0 !important;
     }
 }
+
+/* ---- 탭(회원 수정 / 결제 내역) ---- */
+/* 테마가 #Mypage_account에 display:flex !important를 걸어서 hidden 속성이 먹지 않는다 */
+#body_Mypages [role="tabpanel"][hidden] {
+    display: none !important;
+}
+
+#body_Mypages .Mypage_tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--cinema-border-strong);
+}
+
+#body_Mypages .Mypage_tabs [role="tab"] {
+    height: 48px;
+    padding: 0 20px;
+    margin-bottom: -1px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: var(--cinema-muted);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#body_Mypages .Mypage_tabs [role="tab"]:hover {
+    color: var(--cinema-ink);
+}
+
+#body_Mypages .Mypage_tabs [role="tab"][aria-selected="true"] {
+    border-bottom-color: var(--cinema-primary);
+    color: var(--cinema-ink);
+    font-weight: 800;
+}
+
+#body_Mypages .Mypage_tabs [role="tab"]:focus-visible {
+    outline: 2px solid var(--cinema-primary);
+    outline-offset: -2px;
+}
+
+/* ---- 결제 내역 카드: 회원 수정 카드와 같은 틀 ---- */
+#body_Mypages #Mypage_payments {
+    padding: 40px 48px;
+    background: var(--cinema-surface);
+    border: 1px solid var(--cinema-border);
+    border-radius: var(--cinema-radius-lg);
+    box-shadow: var(--cinema-shadow);
+}
+
+#body_Mypages .pay_list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#body_Mypages .pay_item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px 24px;
+    padding: 20px 24px;
+    border: 1px solid var(--cinema-border);
+    border-radius: var(--cinema-radius);
+}
+
+#body_Mypages .pay_title {
+    margin: 0 0 10px;
+    color: var(--cinema-ink);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+#body_Mypages .pay_meta {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    font-size: 14px;
+}
+
+#body_Mypages .pay_meta_row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px;
+}
+
+#body_Mypages .pay_meta dt {
+    color: var(--cinema-muted);
+}
+
+#body_Mypages .pay_meta dd {
+    margin: 0;
+    color: var(--cinema-ink-soft);
+    overflow-wrap: anywhere;
+}
+
+#body_Mypages .pay_side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    text-align: right;
+}
+
+#body_Mypages .pay_price {
+    color: var(--cinema-ink);
+    font-size: 20px;
+    font-weight: 800;
+}
+
+#body_Mypages .pay_date {
+    color: var(--cinema-muted);
+    font-size: 13px;
+}
+
+#body_Mypages .pay_badge {
+    padding: 4px 10px;
+    border-radius: var(--cinema-radius-xs);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#body_Mypages .pay_badge--paid {
+    background: rgba(231, 26, 15, 0.08);
+    color: var(--cinema-primary-deep);
+}
+
+#body_Mypages .pay_badge--muted {
+    background: var(--cinema-surface-2);
+    color: var(--cinema-muted);
+}
+
+#body_Mypages .pay_badge--warn {
+    background: #fff4e0;
+    color: #8a5300;
+}
+
+#body_Mypages .pay_badge--danger {
+    background: var(--cinema-primary);
+    color: #ffffff;
+}
+
+/* 빈 상태·오류·불러오는 중 */
+#body_Mypages .pay_status--box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 48px 16px;
+    border: 1px dashed var(--cinema-border-strong);
+    border-radius: var(--cinema-radius);
+    text-align: center;
+}
+
+#body_Mypages .pay_status_text {
+    margin: 0;
+    color: var(--cinema-ink-soft);
+    font-size: 15px;
+}
+
+#body_Mypages .pay_status_action {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--cinema-border-strong);
+    border-radius: var(--cinema-radius-xs);
+    background: var(--cinema-surface);
+    color: var(--cinema-ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#body_Mypages .pay_status_action:hover {
+    background: var(--cinema-surface-2);
+}
+
+@media (max-width: 600px) {
+    #body_Mypages .Mypage_tabs [role="tab"] {
+        flex: 1;
+        padding: 0 8px;
+    }
+
+    #body_Mypages #Mypage_payments {
+        padding: 28px 20px;
+    }
+
+    #body_Mypages .pay_item {
+        grid-template-columns: 1fr;
+        padding: 18px 16px;
+    }
+
+    #body_Mypages .pay_side {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 12px;
+        border-top: 1px solid var(--cinema-border);
+        text-align: left;
+    }
+
+    #body_Mypages .pay_date {
+        flex-basis: 100%;
+    }
+}
