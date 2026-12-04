@@ -25,6 +25,40 @@
         }
     }
 
+    /**
+     * 결제창에 넘길 구매자 정보. KG이니시스 V2 일반결제는 이름·이메일(PC는 전화번호도)이 없으면 결제창을 열지 않는다.
+     * 빠진 값이 있으면 null을 돌려주고 마이페이지 등록을 안내한다
+     */
+    async function loadCustomer() {
+        let me;
+        try {
+            const response = await fetch("/api/me", {headers: {Accept: "application/json"}});
+            if (!response.ok) {
+                alert(response.status === 401 ? "로그인이 필요합니다." : "회원 정보를 불러오지 못했습니다.");
+                return null;
+            }
+            me = await response.json();
+        } catch (e) {
+            alert("회원 정보를 불러오지 못했습니다.");
+            return null;
+        }
+        const missing = [];
+        if (!me.namena) missing.push("이름");
+        if (me.phone == null) missing.push("핸드폰번호");
+        if (!me.email) missing.push("이메일");
+        if (missing.length > 0) {
+            alert(`결제하려면 ${missing.join("·")}이(가) 필요합니다. 마이페이지에서 등록해 주세요.`);
+            return null;
+        }
+        // phone이 숫자로 저장돼 휴대폰 번호 앞자리 0이 빠진다(01012345678 → 1012345678)
+        const digits = String(me.phone);
+        return {
+            fullName: me.namena,
+            email: me.email,
+            phoneNumber: digits.length === 10 && digits.startsWith("1") ? "0" + digits : digits
+        };
+    }
+
     // 모바일은 결제창이 페이지를 옮겨 requestPayment 뒤 코드가 돌지 않는다.
     // 포트원이 redirectUrl(이 화면)에 paymentId·code·message를 붙여 돌려보내므로 여기서 확정한다
     const returned = new URLSearchParams(window.location.search);
@@ -58,6 +92,10 @@
 
         item.querySelector(".submit_pay").addEventListener("click", async event => {
             event.preventDefault();
+            const customer = await loadCustomer();
+            if (customer == null) {
+                return;
+            }
             const payment = await PortOne.requestPayment({
                 storeId: config.dataset.storeId,
                 channelKey: config.dataset.channelKey,
@@ -67,6 +105,7 @@
                 totalAmount: parseInt(item.querySelector("#reservation_price").textContent, 10),
                 currency: "CURRENCY_KRW",
                 payMethod: "EASY_PAY", // 연결된 채널(간편결제 전용)이 EASY_PAY만 받는다. CARD면 결제창 호출이 400으로 거절됨
+                customer: customer,
                 redirectUrl: window.location.origin + window.location.pathname
             });
             if (payment == null) {
