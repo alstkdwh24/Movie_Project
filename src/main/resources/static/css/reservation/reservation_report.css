@@ -97,3 +97,51 @@ align-items: center;
 .hidden{
     display: none;
 }
+
+/* cinema-theme.css가 #reservation_board를 예매 화면용 3칸 grid(높이 520px)로 바꾸는데
+   이 화면도 같은 id를 써서 머리줄과 예약 줄이 옆으로 나란히 붙었다.
+   이 화면(#middle_report)에서만 위아래로 쌓고, 머리줄·예약 줄을 같은 열 grid로 맞춘다 */
+html body #middle_report #reservation_board {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: visible !important;
+}
+
+html body #middle_report #reservation_lists {
+    height: auto;
+    min-width: 760px;
+}
+
+html body #middle_report #reservation_list,
+html body #middle_report .reservation_item {
+    display: grid !important;
+    grid-template-columns: 0.8fr 1.6fr 1fr 1.3fr 0.7fr 0.9fr 1.1fr 1.1fr;
+    min-width: 760px;
+    height: auto !important;
+}
+
+html body #middle_report #reservation_list {
+    min-height: 48px;
+}
+
+html body #middle_report .list_top {
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0 8px;
+    word-break: keep-all;
+}
+
+html body #middle_report #reservation_list .list_top {
+    white-space: nowrap;
+}
+
+html body #middle_report .submit,
+html body #middle_report .submit_pay {
+    width: auto !important;
+    min-width: 84px;
+    white-space: nowrap;
+    cursor: pointer;
+}
