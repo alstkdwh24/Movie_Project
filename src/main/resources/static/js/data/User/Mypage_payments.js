@@ -1,4 +1,4 @@
-// 마이페이지 탭(회원 수정 / 결제 내역)과 결제 내역 조회. 조회만 하고 취소·환불은 여기서 하지 않는다.
+// 마이페이지 탭(회원 수정 / 결제 내역 / 장바구니)과 결제 내역 조회. 장바구니 목록은 Mypage_cart.js가 그린다. 조회만 하고 취소·환불은 여기서 하지 않는다.
 // 서버 값은 모두 textContent로 넣는다(HTML 문자열에 이어 붙이지 않는다: 저장형 XSS 방지)
 document.addEventListener("DOMContentLoaded", function () {
     const tabs = Array.from(document.querySelectorAll('.Mypage_tabs [role="tab"]'));
@@ -18,7 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
             tab.focus();
         }
         // 새로고침·링크로 같은 탭을 다시 열 수 있게 주소 해시만 바꾼다(기록은 쌓지 않는다)
-        history.replaceState(null, "", tab.id === "tab_payments" ? "#payments" : location.pathname + location.search);
+        history.replaceState(null, "", tab.dataset.hash ? "#" + tab.dataset.hash : location.pathname + location.search);
+        // 다른 탭 스크립트(Mypage_cart.js)가 자기 탭이 열릴 때 목록을 불러온다
+        document.dispatchEvent(new CustomEvent("mypage:tabshown", {detail: {id: tab.id}}));
         if (tab.id === "tab_payments" && !paymentsLoaded) {
             paymentsLoaded = true;
             loadPayments();
@@ -39,8 +41,11 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    if (location.hash === "#payments") {
-        selectTab(document.getElementById("tab_payments"), false);
+    const hashTab = tabs.find(function (t) {
+        return t.dataset.hash && "#" + t.dataset.hash === location.hash;
+    });
+    if (hashTab) {
+        selectTab(hashTab, false);
     }
 
     function loadPayments() {

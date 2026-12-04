@@ -41,6 +41,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
 
                         $("#pakage_store_popcorn").append(item.delicious_htmlContent);
+                        StoreCart.attach($("#pakage_store_popcorn").children().last()[0], "SNACK", item.delicious_number, item.price);
                         $.ajax({
                             type: "get",
                             url: `/images/snacks/${filePath[index]}/${delicious_filename[index]}`,
@@ -105,6 +106,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
 
 
                         $("#pakage_store_combo").append(item.delicious_htmlContent);
+                        StoreCart.attach($("#pakage_store_combo").children().last()[0], "SNACK", item.delicious_number, item.price);
 
 
                         $.ajax({
@@ -169,6 +171,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
                         gifticon_name[index] = item.gifticon_name;
 
                         $(".card_body_1").append(item.imageUrl);
+                        StoreCart.attach($(".card_body_1").children().last()[0], "GIFT", item.gifticon_number, item.price);
                         $.ajax({
                             type: "get",
                             url: `/images/gift-cards/${filePath_two[index]}/${gifticon_filename[index]}`,
@@ -228,6 +231,7 @@ document.addEventListener('DOMContentLoaded', (event) => {
                         movie_ticket_name[index] = item.movie_ticket_name;
 
                         $(".card_body").append(item.movie_ticket_htmlContent);
+                        StoreCart.attach($(".card_body").children().last()[0], "TICKET", item.movie_ticket_number, item.price);
 
                         $.ajax({
                             type:"get",

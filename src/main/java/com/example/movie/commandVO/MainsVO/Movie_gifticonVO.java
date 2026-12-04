@@ -23,4 +23,5 @@ public class Movie_gifticonVO {
     private String movie_resist_filePath;
     private String resist_textarea;
     private String GifticonHtml;
+    private Integer price; // 원. NULL이면 아직 판매하지 않는 상품(장바구니에 못 담음)
 }

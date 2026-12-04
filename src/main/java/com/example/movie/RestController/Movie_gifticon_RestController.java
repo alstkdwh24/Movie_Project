@@ -1,5 +1,7 @@
 package com.example.movie.RestController;
 
+import com.example.movie.CartService.CartService;
+
 import org.springframework.web.util.HtmlUtils;
 
 import com.example.movie.util.UploadFiles;
@@ -59,8 +61,11 @@ public class Movie_gifticon_RestController {
                                                              @RequestParam("Gifticon_filename") String Gifticon_filename,
                                                              @RequestParam("resist_textarea") String resist_textarea,
                                                              @RequestParam("file") MultipartFile Gifticon_file,
-                                                             @RequestParam("uploadPaths") String uploadPaths) throws IOException {
-
+                                                             @RequestParam("uploadPaths") String uploadPaths,
+                                                             @RequestParam(value = "price", required = false) Integer price) throws IOException {
+        if (!CartService.validPrice(price)) {
+            return ResponseEntity.badRequest().build();
+        }
 
         long size = Gifticon_file.getSize();
         String filePath = makeFolder();
@@ -79,6 +84,7 @@ public class Movie_gifticon_RestController {
         vo.setGifticon_filename(storedName);
         vo.setResist_textarea(resist_textarea);
         vo.setMovie_resist_filePath(savePath);
+        vo.setPrice(price);
         int movie_gifticon_resist = movie_Image_Service.gifticon_resist(vo);
         if (movie_gifticon_resist == 1) {
             return ResponseEntity.ok(Movie_gifticonVO.builder().build());
@@ -145,6 +151,8 @@ public class Movie_gifticon_RestController {
             movie_gifticonVO_responses.setGifticon_filename(movie_gifticon.getGifticon_filename());
             movie_gifticonVO_responses.setGifticon_name(movie_gifticon.getGifticon_name());
             movie_gifticonVO_responses.setImageUrl(movie_gifticon.getUploadPaths());
+            movie_gifticonVO_responses.setGifticon_number(movie_gifticon.getGifticon_number());
+            movie_gifticonVO_responses.setPrice(movie_gifticon.getPrice());
 
             String GifticonHtml=Gifticon_createElement(movie_gifticon);
             movie_gifticonVO_responses.setImageUrl(GifticonHtml);

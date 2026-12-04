@@ -1,5 +1,7 @@
 package com.example.movie.RestController;
 
+import com.example.movie.CartService.CartService;
+
 import org.springframework.web.util.HtmlUtils;
 
 import com.example.movie.util.UploadFiles;
@@ -56,7 +58,11 @@ public class Delicious_resist_RestController {
                                                          @RequestParam("delicious_filename") String delicious_filename,
                                                          @RequestParam("resist_textarea") String resist_textarea,
                                                          @RequestParam("delicious_file") MultipartFile delicious_file,
-                                                         @RequestParam("uploadPaths") String uploadPaths) throws IOException {
+                                                         @RequestParam("uploadPaths") String uploadPaths,
+                                                         @RequestParam(value = "price", required = false) Integer price) throws IOException {
+        if (!CartService.validPrice(price)) {
+            return ResponseEntity.badRequest().build();
+        }
 
         long size = delicious_file.getSize();
         String filePath = makeFolder();
@@ -75,6 +81,7 @@ public class Delicious_resist_RestController {
         vo.setResist_textarea(resist_textarea);
         vo.setMovie_resist_filePath(savePath);
         vo.setFilePath(filePath);
+        vo.setPrice(price);
 
         int DeliciousVO_image = movie_Image_Service.DeliciousVO_image(vo);
 
@@ -154,6 +161,7 @@ public class Delicious_resist_RestController {
             deliciousVO_responses.setDelicious_name(Delicious_list_two.getDelicious_name());
             deliciousVO_responses.setDelicious_filename(Delicious_list_two.getDelicious_filename());
             deliciousVO_responses.setFilePath(Delicious_list_two.getFilePath());
+            deliciousVO_responses.setPrice(Delicious_list_two.getPrice());
 
             String deliciousVO_response_two_htmlContent = deliciousVO_html_createElement(Delicious_list_two);
             deliciousVO_responses.setDelicious_htmlContent(deliciousVO_response_two_htmlContent);

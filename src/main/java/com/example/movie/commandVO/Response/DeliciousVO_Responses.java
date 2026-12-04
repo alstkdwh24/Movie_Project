@@ -17,4 +17,5 @@ public class DeliciousVO_Responses {
     private String filePath;
     private String delicious_filename;
     private String delicious_name;
+    private Integer price;
 }

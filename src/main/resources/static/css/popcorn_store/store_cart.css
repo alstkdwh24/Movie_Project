@@ -1,0 +1,98 @@
+/* 스토어 상품 카드의 가격·장바구니 담기 (store_cart.js) */
+.store_cart_row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--cinema-border);
+}
+
+/* 간식 카드: 제목 영역이 카드 높이의 %라 줄을 더하면 그리드 행이 늘지 않고 잘린다. 제목 높이를 고정해 행이 내용만큼 커지게 한다 */
+.popcorn_pakage .pakage_title {
+    height: 88px;
+}
+
+.popcorn_pakage .store_cart_row {
+    margin-top: 0;
+    padding: 12px 18px 16px;
+}
+
+/* 기프트카드·관람권 카드: 가로 배치라 오른쪽에 세로로 쌓는다 */
+.body_gift .store_cart_row {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 0;
+    padding: 0 12px 0 0;
+    border-top: 0;
+}
+
+.store_cart_price {
+    color: var(--cinema-ink);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.store_cart_add {
+    height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--cinema-radius-xs);
+    background: var(--cinema-primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.store_cart_add:hover:not(:disabled) {
+    background: var(--cinema-primary-hover);
+}
+
+.store_cart_add:focus-visible {
+    outline: 2px solid var(--cinema-ink);
+    outline-offset: 2px;
+}
+
+.store_cart_add:disabled {
+    background: var(--cinema-surface-2);
+    color: var(--cinema-muted);
+    cursor: not-allowed;
+}
+
+.store_cart_notice {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
+    border-radius: var(--cinema-radius);
+    background: var(--cinema-glass-heavy);
+    color: #ffffff;
+    font-size: 15px;
+    box-shadow: var(--cinema-shadow-lg);
+    transform: translate(-50%, 16px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+}
+
+.store_cart_notice.is-visible {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.store_cart_notice a {
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: underline;
+}
