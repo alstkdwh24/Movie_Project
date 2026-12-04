@@ -101,7 +101,7 @@ portone:
   webhook-secret: ${PORTONE_WEBHOOK_SECRET}  # 콘솔 결제알림(Webhook) 관리에서 발급(whsec_...)
 
 reservation:
-  seat-price: 1000          # 좌석 1개 가격(원)
+  seat-price: 8000          # 좌석 1개 가격(원)
   pending-minutes: 10       # 결제하지 않은 예약을 지우는 기준
 
 cloud:
