@@ -105,6 +105,8 @@
                 totalAmount: parseInt(item.querySelector("#reservation_price").textContent, 10),
                 currency: "CURRENCY_KRW",
                 payMethod: "EASY_PAY", // 연결된 채널(간편결제 전용)이 EASY_PAY만 받는다. CARD면 결제창 호출이 400으로 거절됨
+                // 이니시스 V2는 EASY_PAY일 때 간편결제 종류가 필수다. 채널에서 켠 간편결제로 맞춘다
+                easyPay: {easyPayProvider: "KAKAOPAY"},
                 customer: customer,
                 redirectUrl: window.location.origin + window.location.pathname
             });
