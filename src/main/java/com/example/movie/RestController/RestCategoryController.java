@@ -32,7 +32,7 @@ public class RestCategoryController {
     private ReservationService reservationService;
 
     // 좌석 가격은 서버가 정한다(화면의 hidden 값은 바꿀 수 있으므로 믿지 않는다)
-    @Value("${reservation.seat-price:1000}")
+    @Value("${reservation.seat-price:8000}")
     private int seatPrice;
 
     // 한 사용자가 결제하지 않고 잡아 둘 수 있는 좌석 수. 만료(기본 10분) 전에 좌석을 몽땅 잡아 두는 것을 막는다
