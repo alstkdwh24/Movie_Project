@@ -25,6 +25,33 @@
         }
     }
 
+    /**
+     * 결제창에 넘길 구매자 정보. KG이니시스 V2 일반결제는 구매자 이메일이 없으면 결제창을 열지 않는다.
+     * 이메일이 없으면 null을 돌려주고 마이페이지 등록을 안내한다
+     */
+    async function loadCustomer() {
+        const response = await fetch("/api/me", {headers: {Accept: "application/json"}});
+        if (!response.ok) {
+            alert(response.status === 401 ? "로그인이 필요합니다." : "회원 정보를 불러오지 못했습니다.");
+            return null;
+        }
+        const me = await response.json();
+        if (!me.email) {
+            alert("결제하려면 이메일이 필요합니다. 마이페이지에서 이메일을 등록해 주세요.");
+            return null;
+        }
+        const customer = {email: me.email};
+        if (me.namena) {
+            customer.fullName = me.namena;
+        }
+        if (me.phone != null) {
+            // phone이 숫자로 저장돼 앞자리 0이 빠진다(01012345678 → 1012345678)
+            const digits = String(me.phone);
+            customer.phoneNumber = digits.length === 10 && digits.startsWith("1") ? "0" + digits : digits;
+        }
+        return customer;
+    }
+
     // 모바일은 결제창이 페이지를 옮겨 requestPayment 뒤 코드가 돌지 않는다.
     // 포트원이 redirectUrl(이 화면)에 paymentId·code·message를 붙여 돌려보내므로 여기서 확정한다
     const returned = new URLSearchParams(window.location.search);
@@ -58,6 +85,10 @@
 
         item.querySelector(".submit_pay").addEventListener("click", async event => {
             event.preventDefault();
+            const customer = await loadCustomer();
+            if (customer == null) {
+                return;
+            }
             const payment = await PortOne.requestPayment({
                 storeId: config.dataset.storeId,
                 channelKey: config.dataset.channelKey,
@@ -67,6 +98,7 @@
                 totalAmount: parseInt(item.querySelector("#reservation_price").textContent, 10),
                 currency: "CURRENCY_KRW",
                 payMethod: "CARD",
+                customer: customer,
                 redirectUrl: window.location.origin + window.location.pathname
             });
             if (payment == null) {
