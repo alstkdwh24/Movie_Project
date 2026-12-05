@@ -19,4 +19,6 @@ public class Movie_gifticonVO_Responses {
 
     private String gifticon_name;
     private String imageUrl_two;
+    private Integer gifticon_number;
+    private Integer price;
 }

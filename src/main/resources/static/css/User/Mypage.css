@@ -185,7 +185,8 @@
 }
 
 /* ---- 결제 내역 카드: 회원 수정 카드와 같은 틀 ---- */
-#body_Mypages #Mypage_payments {
+#body_Mypages #Mypage_payments,
+#body_Mypages #Mypage_cart {
     padding: 40px 48px;
     background: var(--cinema-surface);
     border: 1px solid var(--cinema-border);
@@ -332,7 +333,8 @@
         padding: 0 8px;
     }
 
-    #body_Mypages #Mypage_payments {
+    #body_Mypages #Mypage_payments,
+    #body_Mypages #Mypage_cart {
         padding: 28px 20px;
     }
 
@@ -354,4 +356,100 @@
     #body_Mypages .pay_date {
         flex-basis: 100%;
     }
+}
+/* ---- 장바구니 탭: 결제 내역 카드(pay_*)를 그대로 쓰고 수량·합계만 더한다 ---- */
+#body_Mypages .cart_type {
+    display: inline-block;
+    margin-bottom: 6px;
+    color: var(--cinema-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#body_Mypages .cart_unit {
+    margin: 0;
+    color: var(--cinema-ink-soft);
+    font-size: 14px;
+}
+
+#body_Mypages .cart_item--off .pay_title,
+#body_Mypages .cart_item--off .pay_price {
+    color: var(--cinema-muted);
+}
+
+#body_Mypages .cart_qty {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--cinema-border-strong);
+    border-radius: var(--cinema-radius-xs);
+}
+
+#body_Mypages .cart_qty_btn {
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--cinema-ink);
+    font-family: inherit;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+#body_Mypages .cart_qty_btn:hover:not(:disabled) {
+    background: var(--cinema-surface-2);
+}
+
+#body_Mypages .cart_qty_btn:disabled {
+    color: var(--cinema-border-strong);
+    cursor: not-allowed;
+}
+
+#body_Mypages .cart_qty_value {
+    min-width: 36px;
+    color: var(--cinema-ink);
+    font-weight: 700;
+    text-align: center;
+}
+
+#body_Mypages .cart_remove {
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--cinema-muted);
+    font-family: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+#body_Mypages .cart_remove:hover {
+    color: var(--cinema-primary-deep);
+}
+
+#body_Mypages .cart_qty_btn:focus-visible,
+#body_Mypages .cart_remove:focus-visible {
+    outline: 2px solid var(--cinema-primary);
+    outline-offset: 1px;
+}
+
+#body_Mypages .cart_total {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 2px solid var(--cinema-ink);
+    color: var(--cinema-ink-soft);
+    font-size: 16px;
+}
+
+#body_Mypages .cart_total[hidden] {
+    display: none;
+}
+
+#body_Mypages .cart_total strong {
+    color: var(--cinema-primary-deep);
+    font-size: 24px;
+    font-weight: 800;
 }

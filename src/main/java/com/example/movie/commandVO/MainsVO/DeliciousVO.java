@@ -22,4 +22,5 @@ public class DeliciousVO {
     private long size;
     private String movie_resist_filePath;
     private String filePath;
+    private Integer price; // 원. NULL이면 아직 판매하지 않는 상품(장바구니에 못 담음)
 }

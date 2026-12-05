@@ -99,10 +99,18 @@ button_submit.onclick=function () {
             formData.append("delicious_filename",delicious_filename);
             formData.append("delicious_file",photo_file);
             formData.append("uploadPaths",uploadPaths);
+            // 가격은 비워 두면 보내지 않는다(서버가 NULL = 판매하지 않음으로 저장)
+            const resist_price = document.getElementById("resist_price")?.value.trim();
+            if (resist_price) {
+                formData.append("price", resist_price);
+            }
 
             $.ajax({
                 type:"POST",
                 url: "/api/snacks",
+                error: function () {
+                    alert("등록하지 못했습니다. 가격은 0~10,000,000원으로 넣어 주세요.");
+                },
                 data: formData,
                 processData:false,
                 contentType: false,

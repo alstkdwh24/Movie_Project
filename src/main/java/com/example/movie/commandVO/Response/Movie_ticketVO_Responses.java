@@ -17,4 +17,6 @@ public class Movie_ticketVO_Responses {
     private String movie_ticket_filename;
     private String movie_filepath;
     private String resist_textarea;
+    private Integer movie_ticket_number;
+    private Integer price;
 }

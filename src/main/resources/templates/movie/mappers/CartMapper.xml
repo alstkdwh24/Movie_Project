@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 스토어 장바구니. 모든 쓰기·읽기는 username으로 본인 줄만 다룬다. 가격은 저장하지 않고 상품 테이블에서 읽는다 -->
+<mapper namespace="com.example.movie.CartService.CartMapper">
+
+    <!-- 테이블은 choose로만 고른다(사용자 값을 ${}로 SQL에 넣지 않는다) -->
+    <select id="findProductPrice" resultType="java.lang.Integer">
+        <choose>
+            <when test="productType == 'SNACK'">
+                select price from delicious where delicious_number = #{productNumber}
+            </when>
+            <when test="productType == 'GIFT'">
+                select price from movie_gifticon where Gifticon_number = #{productNumber}
+            </when>
+            <otherwise>
+                select price from movie_ticket where movie_ticket_number = #{productNumber}
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 조건부 UPDATE 한 문장이라 동시에 담아도 최대 수량을 넘지 않는다 -->
+    <update id="addQuantity">
+        update store_cart
+        set quantity = quantity + #{quantity}
+        where username = #{username}
+          and product_type = #{productType}
+          and product_number = #{productNumber}
+          and quantity + #{quantity} &lt;= #{maxQuantity}
+    </update>
+
+    <select id="countItem" resultType="int">
+        select count(*)
+        from store_cart
+        where username = #{username}
+          and product_type = #{productType}
+          and product_number = #{productNumber}
+    </select>
+
+    <insert id="insertItem">
+        insert into store_cart (username, product_type, product_number, quantity)
+        values (#{username}, #{productType}, #{productNumber}, #{quantity})
+    </insert>
+
+    <update id="updateQuantity">
+        update store_cart
+        set quantity = #{quantity}
+        where cart_number = #{cartNumber}
+          and username = #{username}
+    </update>
+
+    <delete id="deleteItem">
+        delete from store_cart
+        where cart_number = #{cartNumber}
+          and username = #{username}
+    </delete>
+
+    <resultMap id="cartItemRow" type="com.example.movie.CartService.CartItemRow">
+        <id property="cartNumber" column="cart_number"/>
+        <result property="productType" column="product_type"/>
+        <result property="productNumber" column="product_number"/>
+        <result property="quantity" column="quantity"/>
+        <result property="productName" column="product_name"/>
+        <result property="price" column="price"/>
+    </resultMap>
+
+    <!-- 한 번의 조회로 세 상품 테이블에서 이름·가격을 붙인다(줄마다 조회하지 않는다) -->
+    <select id="findItems" resultMap="cartItemRow">
+        select c.cart_number, c.product_type, c.product_number, c.quantity,
+               case c.product_type
+                   when 'SNACK' then d.delicious_name
+                   when 'GIFT' then g.Gifticon_name
+                   else t.movie_ticket_name
+               end as product_name,
+               case c.product_type
+                   when 'SNACK' then d.price
+                   when 'GIFT' then g.price
+                   else t.price
+               end as price
+        from store_cart c
+                 left join delicious d on c.product_type = 'SNACK' and d.delicious_number = c.product_number
+                 left join movie_gifticon g on c.product_type = 'GIFT' and g.Gifticon_number = c.product_number
+                 left join movie_ticket t on c.product_type = 'TICKET' and t.movie_ticket_number = c.product_number
+        where c.username = #{username}
+        order by c.cart_number desc
+    </select>
+</mapper>

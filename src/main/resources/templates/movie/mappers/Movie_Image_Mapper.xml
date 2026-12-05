@@ -23,8 +23,8 @@
     </select>
 
     <insert id="gifticon_resist" parameterType="com.example.movie.commandVO.MainsVO.Movie_gifticonVO">
-        insert into movie_gifticon(Gifticon_name, Gifticon_filename, uuid, reg_date, movie_filepath, resist_textarea, size, uploadPaths)
-        values(#{Gifticon_name},#{Gifticon_filename}, #{uuid} ,now(), #{movie_filepath}, #{resist_textarea}, #{size}, #{uploadPaths})
+        insert into movie_gifticon(Gifticon_name, Gifticon_filename, uuid, reg_date, movie_filepath, resist_textarea, size, uploadPaths, price)
+        values(#{Gifticon_name},#{Gifticon_filename}, #{uuid} ,now(), #{movie_filepath}, #{resist_textarea}, #{size}, #{uploadPaths}, #{price})
     </insert>
 
     <select id="gifticon_select" resultType="Movie_gifticonVO">
@@ -33,8 +33,8 @@
     </select>
 
     <insert id="movie_ticket_resist" parameterType="com.example.movie.commandVO.MainsVO.Movie_ticketVO">
-        insert into movie_ticket(movie_ticket_name, movie_ticket_filename,uuid, reg_date, movie_filepath, uploadPaths ,size, resist_textarea, filePath)
-        values (#{movie_ticket_name},#{movie_ticket_filename},#{uuid},now(),#{movie_filepath}, #{uploadPaths}, #{size},#{resist_textarea},#{filePath})
+        insert into movie_ticket(movie_ticket_name, movie_ticket_filename,uuid, reg_date, movie_filepath, uploadPaths ,size, resist_textarea, filePath, price)
+        values (#{movie_ticket_name},#{movie_ticket_filename},#{uuid},now(),#{movie_filepath}, #{uploadPaths}, #{size},#{resist_textarea},#{filePath},#{price})
     </insert>
 
     <select id="movie_ticket_resist_list" resultType="Movie_ticketVO">
@@ -42,8 +42,8 @@
     </select>
 
     <insert id="DeliciousVO_image" parameterType="com.example.movie.commandVO.MainsVO.DeliciousVO">
-        insert into delicious (delicious_name, delicious_filename,uuid, reg_date, movie_filepath, size, resist_textarea, filePath, uploadPaths, movie_resist_filePath)
-        values (#{delicious_name}, #{delicious_filename}, #{uuid} , now(), #{movie_filepath} , #{size}, #{resist_textarea}, #{filePath} , #{uploadPaths}, #{movie_resist_filePath})
+        insert into delicious (delicious_name, delicious_filename,uuid, reg_date, movie_filepath, size, resist_textarea, filePath, uploadPaths, movie_resist_filePath, price)
+        values (#{delicious_name}, #{delicious_filename}, #{uuid} , now(), #{movie_filepath} , #{size}, #{resist_textarea}, #{filePath} , #{uploadPaths}, #{movie_resist_filePath}, #{price})
     </insert>
 
     <select id="deliciousVO_list" resultType="DeliciousVO">

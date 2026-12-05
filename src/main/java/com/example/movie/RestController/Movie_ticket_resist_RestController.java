@@ -1,5 +1,7 @@
 package com.example.movie.RestController;
 
+import com.example.movie.CartService.CartService;
+
 import org.springframework.web.util.HtmlUtils;
 
 import com.example.movie.util.UploadFiles;
@@ -60,7 +62,11 @@ public class Movie_ticket_resist_RestController {
                                                               @RequestParam("movie_ticket_filename") String movie_ticket_filename,
                                                               @RequestParam("movie_ticket_file")MultipartFile movie_ticket_file,
                                                               @RequestParam("resist_textarea") String resist_textarea,
-                                                              @RequestParam("uploadPaths") String uploadPaths) throws IOException {
+                                                              @RequestParam("uploadPaths") String uploadPaths,
+                                                              @RequestParam(value = "price", required = false) Integer price) throws IOException {
+        if (!CartService.validPrice(price)) {
+            return ResponseEntity.badRequest().build();
+        }
 
         long size=movie_ticket_file.getSize();
         String filePath=makeFolder();
@@ -78,6 +84,7 @@ public class Movie_ticket_resist_RestController {
         vo.setMovie_ticket_filename(storedName);
         vo.setMovie_ticket_name(movie_ticket_name);
         vo.setFilePath(filePath);
+        vo.setPrice(price);
         int movie_ticket_resist=movie_Image_Service.movie_ticket_resist(vo);
 
         if (movie_ticket_resist == 1) {
@@ -146,6 +153,8 @@ public class Movie_ticket_resist_RestController {
             movie_ticketVO_responses1.setMovie_ticket_filename(movie_ticketVO_two.getMovie_ticket_filename());
             movie_ticketVO_responses1.setMovie_ticket_name(movie_ticketVO_two.getMovie_ticket_name());
             movie_ticketVO_responses1.setMovie_filepath(movie_ticketVO_two.getMovie_filepath());
+            movie_ticketVO_responses1.setMovie_ticket_number(movie_ticketVO_two.getMovie_ticket_number());
+            movie_ticketVO_responses1.setPrice(movie_ticketVO_two.getPrice());
             movie_ticketVO_responses1.setFilePath(movie_ticketVO_two.getFilePath());
 
             String movie_ticket_htmlContent=movie_ticket_htmlContent_createElement(movie_ticketVO_two);

@@ -63,8 +63,20 @@
     <input type="hidden" th:value="${userSession.username}" id="user">
     <div class="Mypage_tabs" role="tablist" aria-label="마이페이지 메뉴">
         <button type="button" role="tab" id="tab_account" aria-controls="Mypage_account" aria-selected="true">회원 수정</button>
-        <button type="button" role="tab" id="tab_payments" aria-controls="Mypage_payments" aria-selected="false" tabindex="-1">결제 내역</button>
+        <button type="button" role="tab" id="tab_payments" aria-controls="Mypage_payments" aria-selected="false" tabindex="-1" data-hash="payments">결제 내역</button>
+        <button type="button" role="tab" id="tab_cart" aria-controls="Mypage_cart" aria-selected="false" tabindex="-1" data-hash="cart">장바구니</button>
     </div>
+    <!-- 스토어 장바구니. 목록은 Mypage_cart.js가 탭을 열 때마다 /api/me/cart로 채운다. 금액은 서버가 계산한 값만 보여 준다 -->
+    <section id="Mypage_cart" role="tabpanel" aria-labelledby="tab_cart" hidden>
+        <h2 class="Mypage_titles">장바구니</h2>
+        <p class="Mypage_desc" id="cart_summary">스토어에서 담은 상품입니다.</p>
+        <div id="cart_status" class="pay_status" role="status" aria-live="polite"></div>
+        <ul id="cart_list" class="pay_list"></ul>
+        <div id="cart_total" class="cart_total" hidden>
+            <span>합계</span>
+            <strong id="cart_total_price"></strong>
+        </div>
+    </section>
     <!-- 결제 내역(조회 전용). 목록은 Mypage_payments.js가 탭을 처음 열 때 /api/me/payments로 채운다 -->
     <section id="Mypage_payments" role="tabpanel" aria-labelledby="tab_payments" hidden>
         <h2 class="Mypage_titles">결제 내역</h2>
@@ -177,6 +189,8 @@
 
 <script src="/js/data/User/modify.js"></script>
 
+<!--마이페이지 장바구니 탭 js(탭 이벤트를 받으려면 Mypage_payments.js보다 먼저)-->
+<script src="/js/data/User/Mypage_cart.js"></script>
 <!--마이페이지 탭·결제 내역 js-->
 <script src="/js/data/User/Mypage_payments.js"></script>
 
