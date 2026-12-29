@@ -1,7 +1,7 @@
 # 영화관 예매·결제 사이트 (JCGX)
 
 영화·지점·시간·좌석 선택부터 포트원 V2 결제·취소·환불까지 만든 영화관 예매 서비스(Spring Boot·MyBatis·MySQL)입니다.
-개인 프로젝트 · 2024.04 ~ 2025.01, 2026.11 ~ 12 보완
+개인 프로젝트 · 2024.07 ~ 2025.04 (2026.11 ~ 12 수정·보완)
 
 **기술 스택**: Java 21 · Spring Boot 2.7 · Spring Security · MyBatis · MySQL 8 · Thymeleaf · jQuery · 포트원 V2 · AWS S3
 
